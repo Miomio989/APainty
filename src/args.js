@@ -73,7 +73,7 @@ class Args {
   finish() {
     const bad = [...this.kv.keys()].filter((k) => !this.used.has(k));
     if (bad.length) {
-      const s = suggest(bad[0], [...this.used]);
+      const s = suggest(bad[0], [...this.used, ...(this.brushish ? require('./brushes').KEYS : [])]);
       fail(`${this.name}: unknown parameter '${bad[0]}'${s ? ` (did you mean '${s}'?)` : ''}`);
     }
   }

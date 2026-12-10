@@ -1,1 +1,72 @@
-# APainty agent docs (placeholder)
+# APainty - agent manual (compressed)
+Raster painting CLI for AI agents. State persists in a project dir between calls. You paint with numeric commands, then LOOK with `view`. No GUI.
+
+## Basics
+- Coords: canvas px, origin top-left, x right, y down. Pressure 0..1. Colors: `#rgb #rrggbb #rrggbbaa name rgb() hsl() hsv() @swatch`.
+- Project dir: `-p DIR` or env APAINTY_PROJECT (default `./.apainty`). Create: `apainty new 1024x768 [bg=#fff|none] [name=] [dpi=]` -> layers `Background`(filled) + `Layer 1`(active, empty).
+- Run one command: `apainty stroke pts="10,10 90,40"`. Batch (FAST, preferred): `apainty run script.txt` | `apainty run - <<'EOF' ... EOF` | `apainty -c "cmd1 ; cmd2"`.
+- Script: one command per line or ` ; ` separated; `"quotes"` for values with spaces; `//` comments. Keys are case/-/_ insensitive: `jitter-angle`=`jitterangle`. Unknown keys/typos are errors with suggestions.
+- Flags (before command): `-k` keep going after error, `--atomic` roll back whole batch on error. Failed command leaves no partial change. Exit code 1 on error.
+- Every mutating command = 1 undo step. `undo [n]`, `redo [n]`, `history`. Undo is cheap and persistent: experiment freely.
+- `apainty open img.png` starts from an image. `apainty help [topic]`.
+
+## Workflow (recommended)
+1. `new`, then `view` to confirm. 2. Block in big shapes on separate layers (sky/ground/subject): `layer new name=..`, `rect/ellipse/polygon/shape d=`/`fill`/`gradient`.
+3. Refine with brushes (`brush oil ...` + `stroke`). Work big -> small; reduce `size` as detail grows.
+4. After every few commands `view`. For detail: `view at=x,y zoom=4` or `view rect=x,y,w,h zoom=6`. Read coordinates off the ruler/grid, or `pick x,y` / `palette` to check colors.
+5. Use layers for anything you may redo (line art, shadows `blend=multiply`, light `blend=screen|overlay|color-dodge`, clipped details `clip=1`). Group with `layer group`.
+6. Mixing brushes (oil, pastel, smudge, mode=mix) pick up color only from the ACTIVE layer (`sample=all` to also read layers below). Do not paint oil directly on an opaque white Background if you want clean colors; use a transparent layer.
+7. `export out.psd` keeps layers; `export out.png|jpg` flattens.
+
+## Strokes
+`stroke pts="x,y[,p] x,y[,p] ..."` - smooth Catmull-Rom curve THROUGH the points (>=3 pts; `curve=0` = polyline). Optional per-point pressure p.
+`stroke d="M10 10 C 40 0 80 40 120 10 S ..."` - SVG path (M L H V C S Q T A Z, abs/rel); each subpath is one stroke.
+`line "x,y x,y ..."` / `poly pts=... close=1` straight segments. `dot x,y` single dab.
+Stroke options: `brush= color= layer= mask=1 sym=off close=1 curve=0|1` + any brush param (below, one-shot, not sticky).
+Pressure when none given: constant 1 (or natural ramp for brushes with autop=1: ink, pencil, oil...). Override: `p=flat|bell|rise|fall|natural|pulse` or list `p=0.2,1,0.3` (spread evenly along stroke). `taper=0.2,0.3` (fractions in,out) shrinks ends.
+Strokes are rendered in one pass: `opacity` caps the whole stroke, `flow` builds up per dab.
+Sticky state: `brush <preset> [params]` selects preset (clears overrides); `brush size=30 opacity=.5` changes only those; `brush color=#c33` or `color #c33`. `symmetry x|y|xy|radial n=6 [axis=x,y]|off` mirrors all strokes (default axis = canvas centre).
+
+## Brushes
+Presets:
+{{BRUSHES}}
+Params (stroke or `brush`):
+{{BRUSHPARAMS}}
+Modes: paint (normal), erase, mix (wet oil: picks up + mixes colors on layer, RYB pigment mixing: blue+yellow=green), smudge, blur, sharpen, dodge, burn, saturate, desaturate. `blend=` applies stroke onto the layer with a blend mode (watercolor/marker use multiply).
+Look recipes: oil = `oil`/`oilflat` (bristles, relief); thick impasto = `impasto`; clean flat color = `gouache`/`round`; glazes = `watercolor` (build passes); soft shading = `soft`/`airbrush` with low `flow` or `opacity`; line art = `ink`/`pen`; texture = `chalk charcoal pencil sponge splatter`.
+
+## Layers & masks
+`layer new [name=] [blend=] [opacity=] [clip=1] [into=G] [above=ID] [below=ID] [fill=color] [group=1]` (new layer becomes active; default above active)
+`layer select|del|dup|rename|show|hide|clear|merge|ungroup ID` ; `layer set ID opacity= blend= visible= clip= lock=none|alpha|all name=` ; `layer move ID up|down|top|bottom|into=G|above=ID|below=ID` ; `layer group 3,4 name=G` ; `layer merge [ID]` merges down (group -> rasterised) ; `layer flatten [bg=]` ; `layer list`. ID = `3`, `L3` or name.
+Target any command at a non-active layer with `layer=ID`. `lock=alpha` paints only where pixels exist (keeps silhouette).
+Blend modes: {{BLENDS}}
+Clip (`clip=1`): layer is clipped to the alpha of the layer below it (clipping mask). Layer masks: `mask add [white|black|sel|alpha]`, `mask edit on|off` (strokes/fills then paint the mask: white shows, black hides, eraser=black), `mask apply|del|invert|enable|disable`.
+
+## Shapes, fills
+`rect x y w h [r=radius rot=deg]` `ellipse cx cy rx [ry] [rot=]` `polygon pts="..."` `star cx cy r [n=5 inner=.5 rot=]` `shape d="svg path" [rule=evenodd]`.
+Shape options: `fill=color stroke=color sw=width opacity= blend= erase=1`; gradient fill: `gradient="#f00 #00f" gtype=linear|radial|.. gfrom=x,y gto=x,y`. No fill/stroke given -> filled with current color. Anti-aliased.
+`fill x,y [color= tol=10 contig=1 grow=1 feather=0 aa=1 sample=layer|all|ID]` bucket fill; `sample=ID` reads another layer (e.g. line art) so you can color on a separate layer. tol = 0..100 %. `grow` expands to cover anti-aliased line halos.
+`fill [color=]` (no point) fills the selection/whole layer. `clear` erases selection/layer.
+`gradient type=linear|radial|angle|reflected|diamond from=x,y to=x,y stops="#fff #888:0.4 #000" [repeat=1 dither=1 space=linear smooth=1 opacity= blend=]` fills selection/whole layer (stops pos 0..1, default even).
+
+## Selection (limits fill, stroke, filter, transform)
+`select rect x y w h` | `ellipse cx cy rx [ry]` | `poly "x,y x,y .."` | `path d=..` | `color x,y [tol contig sample]` | `alpha [layer]` | `all|none|invert` | `grow n|shrink n|feather n`. Options `mode=replace|add|sub|intersect feather=px`. Selection is soft (antialiased/feathered). No selection = everything.
+
+## Filters / transforms
+`filter <name> [args]` on active layer (or `layer=`), limited by selection. Names: {{FILTERS}}
+ blur radius=4 | motion dist=20 angle=0 | sharpen amount=1 radius=2 | glow amount=.6 radius=12 | noise amount=12 mono=1 seed= | levels in-black= in-white= gamma= out-black= out-white= channels=rgb | curves points="0,0 128,150 255,255" channels= | brightness brightness=-100..100 contrast= | hsl hue=-360..360 sat=-100..100 light=-100..100 | colorize hue= sat= | invert | desaturate amount= | threshold level= | posterize levels= | gradmap stops="#000 #fff" | pixelate size= | kuwahara radius=3 (painterly) | edges strength= | distort amount=8 scale=40
+`transform [move=dx,dy] [rotate=deg] [scale=s|sx,sy] [flip=h|v] [pivot=x,y]`; shortcuts `move dx dy`, `rotate deg`, `scale s`, `flip h|v`. Transforms the layer (or only the selected pixels). Pivot default = canvas/selection centre.
+Canvas: `crop x y w h`, `canvassize w h [anchor=center|topleft..]`, `resize w h | scale=0.5 [kernel=linear|nearest]`, `bg color|none` (document background for view/jpg/psd composite).
+
+## View / inspect
+`view [out=path] [rect=x,y,w,h | at=x,y zoom=4 size=640x480] [zoom=] [max=900] [grid=auto|N|0] [rulers=0|1] [layers=ids] [hide=ids] [selection=1] [bg=checker|#fff] [mask=1 layer=ID]`
+ Writes a PNG (default `<proj>/out/view.png`) and prints the mapping `canvas_x = rx + (px - ox)/zoom`. Grid numbers on the rulers are CANVAS coordinates. zoom>=3 shows crisp pixels. Selection shows as dashed outline + dim outside. Open the PNG with your image viewer tool.
+`pick x,y [sample=all|layer|ID r=radius]` -> hex/rgba/hsl. `palette [n=6 sample= rect=x,y,w,h]` dominant colors with %. `info` layers/selection/brush state. `history`.
+`export file.png|jpg|psd [scale= quality=92 bg=#fff rect= layers=]` (psd: all layers, groups, masks, blend modes, clipping, opacity preserved). `import file.png [x= y= scale= fit=1 name=]` as new layer.
+
+## Tips / pitfalls
+- Command output is terse: `ok` info + bbox of change. Errors print `ERROR line N: ...` + reason; fix and re-run only the failed lines.
+- Soft brush on big areas: lower `flow`/`opacity`, not `size`. Many short strokes with varied pressure look more natural than one long stroke.
+- Text/scale check: `view` with default grid every 5th line darker; use `grid=0` for a clean look.
+- Hidden layers still receive paint (a WARN is printed). Locked layers refuse paint.
+- Max canvas 16384 px/side, 100 MP. Typical: 1024-2048 px. Large `size` + low spacing is slow; use spacing>=0.08.

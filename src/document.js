@@ -121,8 +121,7 @@ class Doc {
   end() {
     const e = this.cur; this.cur = null;
     if (!e) return null;
-    const meta = JSON.stringify(this.structure());
-    if (!e.patches.length && meta === JSON.stringify(JSON.parse(e.manifest))) return null; // no-op
+    if (!e.patches.length && this.structure() === e.manifest) return null; // no-op (read-only command)
     const H = this.hist;
     for (const old of H.entries.splice(H.cursor)) this.rmHist(old.n);
     e.n = H.nextN++;

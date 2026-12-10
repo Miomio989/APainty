@@ -50,6 +50,7 @@ const maskColor = (c) => { const g = Math.round(lum(c.r, c.g, c.b)); return { r:
 // ---------- brush / stroke ----------
 function brushFrom(S, skip) {
   const { doc, a } = S, t = doc.tool;
+  a.brushish = true;
   const name = a.str('brush', t.brush || 'round');
   const ov = name === (t.brush || 'round') ? Object.assign({}, t.overrides || {}) : {};
   for (const k of [...a.kv.keys()]) { if (skip && skip.includes(k)) continue; const rk = B.resolveKey(k); if (rk) { ov[rk] = a.raw(k); } }
@@ -125,6 +126,7 @@ function dotCmd(S) {
 }
 function brushCmd(S) {
   const { doc, a } = S, t = doc.tool;
+  a.brushish = true;
   if (a.pos[0]) { B.preset(a.pos[0]); t.brush = a.pos[0].toLowerCase().replace(/[-_\s]/g, ''); t.overrides = {}; }
   const ov = t.overrides || (t.overrides = {});
   for (const k of [...a.kv.keys()]) { const rk = B.resolveKey(k); if (rk) { a.raw(k); B.coerce(rk, a.kv.get(k), MODES); ov[rk] = a.kv.get(k); } }
@@ -517,7 +519,8 @@ function layerCmd(S) {
 }
 function maskCmd(S) {
   const { doc, a } = S, W = doc.width, H = doc.height, sub = (a.pos[0] || '').toLowerCase();
-  const l = doc.layer(a.pos[1] && !/^(white|black|sel|selection|alpha)$/.test(a.pos[1]) ? a.pos[1] : a.str('layer'));
+  const KW = /^(white|black|sel|selection|alpha|on|off|true|false|1|0)$/i;
+  const l = doc.layer(a.pos[1] && !KW.test(a.pos[1]) ? a.pos[1] : a.str('layer'));
   if (l.type === 'group' && sub !== 'enable' && sub !== 'disable' && sub !== 'del') fail('masks on groups: only enable/disable/del supported');
   switch (sub) {
     case 'add': {
@@ -539,7 +542,7 @@ function maskCmd(S) {
     }
     case 'invert': { a.finish(); if (!l.hasMask) fail('no mask'); doc.touchAll('M' + l.id); const m = doc.maskRes(l.id).data; for (let i = 0; i < m.length; i++) m[i] = 255 - m[i]; return 'mask inverted'; }
     case 'enable': case 'disable': a.finish(); l.maskOn = sub === 'enable'; return `mask ${sub}d`;
-    case 'edit': { const on = !/^(off|0|false)$/.test(a.pos[1] === l.name || /^L?\d+$/.test(a.pos[1] || '') ? (a.pos[2] || 'on') : (a.pos[1] || 'on')); a.finish(); if (on && !l.hasMask) fail('layer has no mask'); doc.activeId = l.id; doc.tool.maskEdit = on; return on ? `painting now targets the MASK of L${l.id} (white=show, black=hide); mask edit off to return` : 'painting targets layer pixels'; }
+    case 'edit': { const on = !/^(off|0|false)$/i.test(a.pos.slice(1).find((x) => KW.test(x)) || 'on'); a.finish(); if (on && !l.hasMask) fail('layer has no mask'); doc.activeId = l.id; doc.tool.maskEdit = on; return on ? `painting now targets the MASK of L${l.id} (white=show, black=hide); mask edit off to return` : 'painting targets layer pixels'; }
     default: return fail('mask add [white|black|sel|alpha] | del | apply | invert | enable | disable | edit on|off');
   }
 }
