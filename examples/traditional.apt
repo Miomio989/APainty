@@ -40,10 +40,10 @@ color #8397b8
 shape d="M0 360 C 120 310 220 330 330 345 C 450 300 560 280 680 330 C 800 300 900 320 1000 345 L1000 430 L0 430 Z"
 brush artflat size=46 color=#7389ae
 stroke pts="0,378 400,370 1000,380"
-brush artflat size=18 color=#b6c1d6
-stroke pts="40,338 220,326 330,346"
-stroke pts="440,306 560,288 680,332"
-stroke pts="780,316 900,324 990,346"
+brush artflat size=30 color=#a9b8d3 thick=0.12 opacity=0.7
+stroke pts="40,340 220,328 330,348"
+stroke pts="440,308 560,292 680,334"
+stroke pts="780,318 900,326 990,348"
 
 // --- lake: flat oil strokes, then knife drags the sunset reflection downwards ---
 layer new name=Water
@@ -63,11 +63,16 @@ color #34586f
 stroke pts="0,606 500,602 1000,608"
 color #2a4659
 stroke pts="0,644 500,640 1000,646"
-brush artknifeload size=44 color=#f8cf96 smudge=0.7 opacity=0.85
+color #1f3646
+stroke pts="0,678 500,674 1000,680"
+brush artflat size=16 color=#f8cf96
+stroke pts="600,444 680,442"
+stroke pts="588,470 702,472"
+stroke pts="604,498 692,496"
+stroke pts="616,526 676,528"
+stroke pts="624,554 664,552"
+brush artthin size=36
 stroke pts="640,440 640,520 638,590"
-brush artknife size=70 smudge=0.5 opacity=0.7 length=0.9
-stroke pts="520,470 526,520 522,560"
-stroke pts="760,470 754,520 758,560"
 brush artdry size=22 color=#fbe6bd
 stroke pts="590,470 690,468"
 stroke pts="570,500 710,502"
