@@ -1,6 +1,10 @@
 // Sunset over a lake - run:  apainty new 1200x800 bg=#10131f && apainty run examples/sunset.apt
 // then: apainty view      (writes .apainty/out/view.png)
+// Shows: gradients, procedural clouds + layer mask fade, soft airbrush glow, SVG-path hills,
+// rippled reflection (strokes + distort), ink birds, vignette, grain.
 swatch sun=#ffd27a rose=#e8647c deep=#1d2340 hill=#141a2b
+
+// --- sky ---
 layer new name=Sky
 gradient type=linear from=0,0 to=0,520 stops="#1d2340 #5a3a77:0.35 #e8647c:0.7 #ffb36b"
 layer new name=Glow blend=screen
@@ -8,12 +12,22 @@ brush airbrush size=700 color=#ffb36b opacity=0.8
 dot 600,470
 brush airbrush size=260 color=#fff1c2
 dot 600,480
-layer new name=Clouds blend=overlay
+
+// --- stratus clouds: fractal noise stretched horizontally, faded out towards the horizon with a mask ---
+layer new name=Clouds opacity=0.55
+filter clouds scale=95 octaves=6 seed=11 contrast=2.6 stops="#ff8aa000 #ff9db300:0.4 #ffb8b0a0:0.7 #ffe6d0d8"
+filter motion dist=70 angle=0
+mask add white
+mask edit on
+gradient type=linear from=0,120 to=0,440 stops="#fff #000"
+mask edit off
+layer new name=CloudGlow blend=overlay opacity=0.6
 brush soft size=90 color=#ff8aa0 opacity=0.55 flow=0.5
 stroke pts="80,200 300,170 520,215 760,175 1100,220"
-stroke pts="150,300 380,280 640,310 900,285 1150,320"
-brush chalk size=60 color=#ffd9c0 opacity=0.35
+brush chalk size=60 color=#ffd9c0 opacity=0.3
 stroke pts="200,250 450,235 700,260 980,240"
+
+// --- sun and lake ---
 layer new name=Sun
 select ellipse 600 480 70
 fill color=@sun
@@ -22,15 +36,27 @@ layer new name=Lake
 select rect 0 520 1200 280
 gradient type=linear from=0,520 to=0,800 stops="#ff9f6b #c4577a:0.3 #2b2f5c:0.7 #10131f"
 select none
+
+// --- reflection: short horizontal strokes that widen with distance, then wobble like ripples ---
 layer new name=Reflection blend=screen
-brush oilflat size=46 color=#ffd27a opacity=0.9
-stroke pts="520,545 690,545"
-stroke pts="500,580 700,582"
-stroke pts="470,625 730,622"
-stroke pts="430,680 770,684"
-brush oilflat size=26 color=#ff9f6b
-stroke pts="540,560 660,560"
-stroke pts="515,600 690,602"
+brush soft size=7 color=#ffd27a opacity=0.9 flow=0.9
+stroke pts="545,528 600,527 655,528"
+stroke pts="530,543 600,542 670,543"
+stroke pts="520,560 600,559 685,560"
+stroke pts="505,579 600,578 700,579"
+stroke pts="488,600 600,599 718,600"
+stroke pts="468,624 600,623 735,624"
+stroke pts="445,650 600,649 758,650"
+brush soft size=5 color=#ff9f6b opacity=0.7 flow=0.8
+stroke pts="440,676 600,675 765,676"
+stroke pts="420,704 600,703 785,704"
+stroke pts="400,735 600,734 800,735"
+brush airbrush size=180 color=#ffb36b opacity=0.35
+stroke pts="600,540 600,640"
+filter distort amount=7 scale=16 seed=4
+filter blur radius=1
+
+// --- land ---
 layer new name=Hills
 shape d="M0 520 L0 430 C120 390 210 440 330 410 C450 375 520 450 640 470 C760 480 900 400 1030 420 C1110 430 1160 470 1200 450 L1200 520 Z" fill=@hill
 layer new name=Hills2
@@ -43,6 +69,10 @@ brush ink size=4 color=#0b0f1c
 stroke d="M860 250 Q 875 232 890 250 Q 905 232 920 250"
 stroke d="M930 285 Q 942 270 954 285 Q 966 270 978 285"
 stroke d="M800 300 Q 810 288 820 300 Q 830 288 840 300"
+
+// --- finishing: vignette + film grain ---
+layer new name=Vignette
+filter vignette amount=0.55 radius=0.55 softness=0.8 color=#0a0818
 layer new name=Grain blend=overlay opacity=0.25
 fill color=#808080
 filter noise amount=40
