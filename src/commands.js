@@ -2,7 +2,7 @@
 // Command implementations. Each handler: (S) => string, where S = {doc, a (Args), dir}.
 const fs = require('fs');
 const path = require('path');
-const { fail, clamp, clipRect } = require('./util');
+const { fail, clamp, clipRect, mulberry32, fbm } = require('./util');
 const { parseColor, toHex, rgb2hsl, lum } = require('./color');
 const { MODES, compositeLayer } = require('./blend');
 const B = require('./brushes');
@@ -310,6 +310,99 @@ function warpCmd(S) {
   }
   commitRegion(S, t, [0, 0, W, H], R.fromPremul(O, W, H)); t.finish([0, 0, W, H]);
   return `warp L${t.l.id} ${pins.length} pin(s)`;
+}
+// ---------- generative strokes (Black Ink style: algorithmic mark-making with the current brush) ----------
+function generateCmd(S) {
+  const { doc, a } = S, W = doc.width, H = doc.height, type = (a.pos[0] || '').toLowerCase();
+  const TYPES = ['flow', 'hatch', 'stipple', 'spiral', 'rings'];
+  if (!TYPES.includes(type)) fail(`generate ${TYPES.join('|')} [rect=x,y,w,h] [n= ...]; flow: n len scale turns dir | hatch: dir gap cross=1 wobble | stipple: n from=ID|all gamma | spiral: at= r= turns= | rings: at= n= r=`);
+  const b = brushFrom(S, ['rect', 'n', 'len', 'scale', 'turns', 'dir', 'gap', 'cross', 'wobble', 'from', 'gamma', 'at', 'r', 'step']);
+  const color = a.color('color', doc.tool.color || '#000000'), sel = doc.selection();
+  let rect = a.list('rect', 4);
+  if (!rect) { const sb = sel ? selBounds(sel, W, H) : null; rect = sb ? sb.slice(0, 4) : [0, 0, W, H]; }
+  const [rx, ry, rw, rh] = rect, rng = mulberry32(Math.floor(b.seed * 104729) + 7), rr = (lo, hi) => lo + rng() * (hi - lo);
+  const n = Math.round(a.num('n', type === 'stipple' ? 600 : type === 'rings' ? 8 : 250, 1, 30000)), opts = { profile: b.autop ? P.profile('natural') : null, defaultP: 1 };
+  const mk = (pts) => ({ stroke: new P.Stroke(pts.map((q) => ({ x: q[0], y: q[1], p: NaN })), opts) });
+  const items = [];
+  if (type === 'flow') {
+    const len = a.num('len', 160, 4, 4000), sc = a.num('scale', 140, 4, 4000), turns = a.num('turns', 1, 0, 8), dir = (a.num('dir', 0) * Math.PI) / 180, step = a.num('step', 4, 1, 50), seed = b.seed;
+    for (let i = 0; i < n; i++) {
+      let x = rr(rx, rx + rw), y = ry + rng() * rh; const pts = [[x, y]];
+      for (let k = 0; k < len / step; k++) { const th = dir + (fbm(x / sc, y / sc, seed, 3) - 0.5) * 2 * Math.PI * turns; x += Math.cos(th) * step; y += Math.sin(th) * step; pts.push([x, y]); }
+      items.push(mk(pts));
+    }
+  } else if (type === 'hatch') {
+    const gap = a.num('gap', Math.max(3, b.size * 0.7), 1, 2000), wob = a.num('wobble', 0, 0, 100), cross = a.bool('cross', false), d0 = a.num('dir', 45), cx = rx + rw / 2, cy = ry + rh / 2, diag = Math.hypot(rw, rh);
+    for (const dd of cross ? [d0, d0 + 90] : [d0]) {
+      const th = (dd * Math.PI) / 180, ux = Math.cos(th), uy = Math.sin(th), nx = -uy, ny = ux;
+      for (let t = -diag / 2; t <= diag / 2; t += gap) {
+        let x1 = cx + nx * t - ux * diag, y1 = cy + ny * t - uy * diag, x2 = cx + nx * t + ux * diag, y2 = cy + ny * t + uy * diag, t0 = 0, t1 = 1;
+        const dx = x2 - x1, dy = y2 - y1;
+        for (const [p, q] of [[-dx, x1 - rx], [dx, rx + rw - x1], [-dy, y1 - ry], [dy, ry + rh - y1]]) { if (p === 0) { if (q < 0) { t0 = 2; break; } } else { const r = q / p; if (p < 0) { if (r > t1) { t0 = 2; break; } if (r > t0) t0 = r; } else { if (r < t0) { t0 = 2; break; } if (r < t1) t1 = r; } } }
+        if (t0 >= t1) continue;
+        const pts = [], seg = wob ? Math.max(3, Math.ceil(((t1 - t0) * Math.hypot(dx, dy)) / 20)) : 1;
+        for (let k = 0; k <= seg; k++) { const u = t0 + ((t1 - t0) * k) / seg, w = wob && k > 0 && k < seg ? (rng() - 0.5) * 2 * wob : 0; pts.push([x1 + dx * u + nx * w, y1 + dy * u + ny * w]); }
+        items.push(mk(pts));
+      }
+    }
+  } else if (type === 'stipple') {
+    const from = a.str('from'), gamma = a.num('gamma', 1, 0.1, 8), src = from ? sampleSource(S, from, doc) : null;
+    let tries = 0;
+    while (items.length < n && tries++ < n * 60) {
+      const x = rr(rx, rx + rw), y = rr(ry, ry + rh);
+      if (src) { const o = (Math.min(H - 1, Math.floor(y)) * W + Math.min(W - 1, Math.floor(x))) * 4, dark = (1 - lum(src[o], src[o + 1], src[o + 2]) / 255) * (src[o + 3] / 255); if (rng() > Math.pow(dark, gamma)) continue; }
+      items.push({ stroke: new P.Stroke([{ x, y, p: NaN }], { defaultP: 1 }) });
+    }
+  } else {
+    const at = a.list('at', 2) || [rx + rw / 2, ry + rh / 2], rmax = a.num('r', Math.min(rw, rh) / 2, 1, 16000);
+    if (type === 'spiral') {
+      const turns = a.num('turns', 6, 0.5, 100), pts = [], steps = Math.ceil(turns * 2 * Math.PI * rmax / 3);
+      for (let k = 0; k <= Math.min(steps, 20000); k++) { const f = k / Math.min(steps, 20000), th = f * turns * 2 * Math.PI + (a.num('dir', 0) * Math.PI) / 180; pts.push([at[0] + Math.cos(th) * rmax * f, at[1] + Math.sin(th) * rmax * f]); }
+      items.push(mk(pts));
+    } else for (let i = 1; i <= n; i++) {
+      const r = (rmax * i) / n, seg = Math.max(24, Math.ceil((2 * Math.PI * r) / 3)), pts = [];
+      for (let k = 0; k <= seg; k++) { const th = (k / seg) * Math.PI * 2; pts.push([at[0] + Math.cos(th) * r, at[1] + Math.sin(th) * r]); }
+      items.push(mk(pts));
+    }
+  }
+  const t = target(S);
+  a.finish();
+  if (!items.length) return `generate ${type}: nothing to draw (check rect / from=)`;
+  const res = runStrokes(S, t, b, items, color);
+  return `generate ${type} L${t.l.id} strokes=${items.length} brush=${b.name} bbox=${rectStr(res.bbox)} dabs=${res.dabs}`;
+}
+// ---------- tiling / offset ----------
+function tileCmd(S) {
+  const { doc, a } = S, t = target(S), W = t.W, H = t.H, sel = t.ctx.sel;
+  let from = a.list('from', 4);
+  if (!from) { const sb = sel ? selBounds(sel, W, H) : null; from = sb ? sb.slice(0, 4) : [0, 0, W, H]; }
+  const to = a.list('to', 4) || [0, 0, W, H], mirror = a.bool('mirror', false), brick = a.num('brick', 0, 0, 1);
+  a.finish();
+  const fr = clipRect(from.map(Math.round), W, H), tr = clipRect(to.map(Math.round), W, H);
+  if (!fr || !tr) fail('tile: from/to outside the canvas');
+  const [fx, fy, fw, fh] = fr, [tx0, ty0, tw, th] = tr, src = t.ctx.data, out = new Uint8ClampedArray(tw * th * 4), md = (v, m) => ((v % m) + m) % m;
+  for (let y = 0; y < th; y++) {
+    const row = Math.floor(y / fh), shift = row & 1 ? Math.round(brick * fw) : 0;
+    for (let x = 0; x < tw; x++) {
+      const col = Math.floor((x - shift) / fw); let u = md(x - shift, fw), v = md(y, fh);
+      if (mirror) { if (col & 1) u = fw - 1 - u; if (row & 1) v = fh - 1 - v; }
+      const so = ((fy + v) * W + fx + u) * 4, d = (y * tw + x) * 4; out[d] = src[so]; out[d + 1] = src[so + 1]; out[d + 2] = src[so + 2]; out[d + 3] = src[so + 3];
+    }
+  }
+  commitRegion(S, t, [tx0, ty0, tw, th], out); t.finish([tx0, ty0, tw, th]);
+  return `tile L${t.l.id} cell=${fw}x${fh} -> ${tw}x${th}${mirror ? ' mirrored' : ''}${brick ? ' brick=' + brick : ''}`;
+}
+function offsetCmd(S) {
+  const { a } = S, v = a.nums(2, 'dx dy'), wrap = a.bool('wrap', true), t = target(S), W = t.W, H = t.H;
+  a.finish();
+  const dx = Math.round(v[0]), dy = Math.round(v[1]), src = t.ctx.data, out = new Uint8ClampedArray(W * H * 4), md = (q, m) => ((q % m) + m) % m;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    let sx = x - dx, sy = y - dy;
+    if (wrap) { sx = md(sx, W); sy = md(sy, H); } else if (sx < 0 || sy < 0 || sx >= W || sy >= H) continue;
+    const so = (sy * W + sx) * 4, d = (y * W + x) * 4; out[d] = src[so]; out[d + 1] = src[so + 1]; out[d + 2] = src[so + 2]; out[d + 3] = src[so + 3];
+  }
+  commitRegion(S, t, [0, 0, W, H], out); t.finish([0, 0, W, H]);
+  return `offset L${t.l.id} by ${dx},${dy}${wrap ? ' (wrap)' : ''}`;
 }
 function colorCmd(S) {
   const { doc, a } = S;
@@ -901,7 +994,7 @@ function bgCmd(S) {
   doc.background = toHex(parseColor(v, doc.swatches)); return `document background ${doc.background} (used by view/jpg/psd composite)`;
 }
 const COMMANDS = {
-  brush: { fn: brushCmd }, signal: { fn: signalCmd }, guide: { fn: guideCmd }, harmony: { fn: harmonyCmd }, histogram: { fn: histogramCmd }, text: { fn: textCmd }, copy: { fn: copyCmd }, cut: { fn: copyCmd }, canvas: { fn: canvasCmd }, warp: { fn: warpCmd }, quickshape: { fn: (S) => strokeCmd(S, 'quickshape') }, color: { fn: colorCmd }, swatch: { fn: swatchCmd }, symmetry: { fn: symCmd },
+  brush: { fn: brushCmd }, signal: { fn: signalCmd }, guide: { fn: guideCmd }, generate: { fn: generateCmd }, tile: { fn: tileCmd }, offset: { fn: offsetCmd }, harmony: { fn: harmonyCmd }, histogram: { fn: histogramCmd }, text: { fn: textCmd }, copy: { fn: copyCmd }, cut: { fn: copyCmd }, canvas: { fn: canvasCmd }, warp: { fn: warpCmd }, quickshape: { fn: (S) => strokeCmd(S, 'quickshape') }, color: { fn: colorCmd }, swatch: { fn: swatchCmd }, symmetry: { fn: symCmd },
   stroke: { fn: (S) => strokeCmd(S, 'stroke') }, line: { fn: (S) => strokeCmd(S, 'line') }, poly: { fn: (S) => strokeCmd(S, 'poly') }, dot: { fn: dotCmd },
   rect: { fn: rectCmd }, ellipse: { fn: ellipseCmd }, polygon: { fn: polygonCmd }, star: { fn: starCmd }, shape: { fn: shapeCmdD },
   fill: { fn: fillCmd }, gradient: { fn: gradientCmd }, clear: { fn: clearCmd },
@@ -914,5 +1007,5 @@ const COMMANDS = {
   undo: { fn: (S) => { const n = S.a.pos[0] ? Number(S.a.pos[0]) : 1; S.a.finish(); const r = S.doc.undo(n); return r.length ? `undid ${r.length}: ${r.join(' | ')}` : 'nothing to undo'; }, raw: true },
   redo: { fn: (S) => { const n = S.a.pos[0] ? Number(S.a.pos[0]) : 1; S.a.finish(); const r = S.doc.redo(n); return r.length ? `redid ${r.length}: ${r.join(' | ')}` : 'nothing to redo'; }, raw: true },
 };
-const ALIASES = { colordrop: 'fill', quick: 'quickshape', guides: 'guide', signals: 'signal', ctl: 'signal', deselect: ['select', 'none'], eraser: null, polyline: 'poly', circle: 'ellipse', pen: 'stroke', paint: 'stroke', bucket: 'fill', layers: ['layer', 'list'], size: null };
+const ALIASES = { gen: 'generate', colordrop: 'fill', quick: 'quickshape', guides: 'guide', signals: 'signal', ctl: 'signal', deselect: ['select', 'none'], eraser: null, polyline: 'poly', circle: 'ellipse', pen: 'stroke', paint: 'stroke', bucket: 'fill', layers: ['layer', 'list'], size: null };
 module.exports = { COMMANDS, ALIASES, infoText, selBounds };

@@ -99,4 +99,5 @@ Canvas: `crop x y w h`, `canvassize w h [anchor=center|topleft..]`, `resize w h 
 
 ## Example
 `examples/sunset.apt` is a complete 62-command painting (gradients, procedural clouds + layer-mask fade, airbrush glow, rippled reflection via strokes+distort, SVG hills, ink birds, vignette, grain): `apainty new 1200x800 bg=#10131f && apainty run examples/sunset.apt && apainty view grid=0`.
+`examples/digital.apt` (1000x700, 54 commands): controllers, gradient colour from canvas position, generative flow field, halftone/dither sun, QuickShape neon + bloom, pixel brush, hatch/stipple, pixel text, vignette: `apainty new 1000x700 bg=#0a0d1c && apainty run examples/digital.apt`.
 `examples/stilllife.apt` (900x700, 75 commands): oil still life - form gradients, clip=1 decoration/shading layers, `symmetry x`, multiply shadows, form-following oil strokes: `apainty new 900x700 bg=#222 && apainty run examples/stilllife.apt`.

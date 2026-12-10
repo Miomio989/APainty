@@ -19,3 +19,12 @@ Conventions
 - New brush params: add to `SCHEMA` (type, default, range, description) - help, validation and docs are generated from it.
 - New filters: add a `case` in `runFilter` and the name in `FILTERS`; the manual lists them automatically.
 - Tests: `npm test` (node:test). JPEG fixtures in `test/fixtures` were produced with libjpeg (Pillow) incl. reference RGB.
+
+## 0.3 additions
+- `src/expr.js` - safe expression compiler (tokenizer -> Pratt parser -> AST -> whitelisted JS via `new Function`; variables, functions and named signals are validated, so no arbitrary code can run). Used for brush controllers (`ctl.*`), `cmap`, `shade` and `signal`. Compiled functions are cached; per-pixel shaders take positional args for speed.
+- `src/engine.js` - `prepare()` compiles a brush once per stroke batch; `walk()` evaluates controllers per dab (pressure, pen speed derived from input-point spacing, arclength, direction, curvature, noise ...) and yields dabs; `paintStrokes()` adds colour sources (gradient / autopick / image-based), geometric + generative tips, accumulation modes (`build`), and a coverage post-process (patterns, halftone threshold, bands, ordered dither, hard edges). Controller-driven strokes do a dry run to measure their true bounds so undo patches stay small.
+- `src/fxbrush.js` - Procreate-style brush modes working on existing pixels: Liquify (displacement field + backward warp), Clone (offset stamping) and Pencil filters (any raster filter painted through a coverage mask).
+- `src/filters2.js` - extra adjustments/effects (colour balance, recolor, bloom, glitch, halftone, chromatic aberration, zoom/spin blur, twirl, bulge, perlin); registered lazily through `raster.runFilter`.
+- `src/tools.js` - QuickShape recogniser (DP simplification, circle/ellipse fits), drawing-guide snapping and overlay geometry, colour harmony, 5x7 pixel font.
+- Commands added in `commands.js`: `signal guide harmony histogram text copy/cut canvas warp quickshape generate tile offset`, `select save|load`, layer `ref`, `fill gap=`.
+

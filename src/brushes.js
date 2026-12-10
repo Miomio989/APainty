@@ -113,7 +113,7 @@ const PRESETS = {
   mosaic: [P({ size: 16, tip: 'pixel', hardness: 1, aa: 0, snap: 16, spacing: 0.5, cpick: 'dab', csrc: 'all' }), 'blocks coloured from what is already on the canvas (pixelate by hand)'],
   dither: [P({ size: 60, hardness: 0, flow: 0.35, spacing: 0.06, dither: 1 }), 'ordered-dither airbrush (1-bit digital gradient)'],
   cel: [P({ size: 50, hardness: 0.1, flow: 0.9, spacing: 0.06, levels: 3 }), 'soft brush quantised into flat cel bands'],
-  halftone: [P({ size: 70, hardness: 0, flow: 0.3, spacing: 0.06, pattern: 'dots', pmode: 'threshold', pscale: 7, pangle: 45 }), 'halftone dots whose size follows build-up'],
+  halftone: [P({ size: 70, hardness: 0, flow: 0.1, spacing: 0.06, pattern: 'dots', pmode: 'threshold', pscale: 7, pangle: 45 }), 'halftone dots whose size follows build-up'],
   scanline: [P({ size: 60, hardness: 0.2, flow: 0.6, spacing: 0.06, pattern: 'stripes', pscale: 4, pangle: 0 }), 'airbrush cut into scanlines'],
   hatch: [P({ size: 40, hardness: 0.3, flow: 0.85, spacing: 0.06, pattern: 'hatch', pscale: 5, pangle: 45, pduty: 0.35 }), 'hatching shading'],
   crosshatch: [P({ size: 44, hardness: 0.3, flow: 0.85, spacing: 0.06, pattern: 'crosshatch', pscale: 6, pangle: 45, pduty: 0.3 }), 'cross-hatching'],
