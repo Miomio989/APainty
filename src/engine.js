@@ -4,7 +4,8 @@
 const { clamp, lerp, smoothstep, mulberry32, grainValue, fbm } = require('./util');
 const { mixPaint, rgb2hsl, hsl2rgb, lum } = require('./color');
 const { blendPixel } = require('./blend');
-const { clipRect } = require('./util');
+const { clipRect, fail } = require('./util');
+const MAX_DABS = 3000000;
 
 const TIP_N = 160;
 const tipCache = new Map();
@@ -137,6 +138,7 @@ function walk(b, it, rng, fn) {
       fn({ x, y, rad: Math.max(0.3, size / 2), ang: a2, alpha: al2, p: pc, size, t });
       n++;
     }
+    if (n > MAX_DABS) fail(`stroke needs more than ${MAX_DABS} dabs (path ~${Math.round(total)}px long, size ${b.size}, spacing ${b.spacing}); split it, raise spacing or lower count`);
     if (s >= total) break;
     const step = Math.max(0.5, b.spacing * nominal * Math.max(0.15, b.roundness)), prev = s;
     s += step;

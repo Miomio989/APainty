@@ -5,7 +5,7 @@ const { Doc } = require('./document');
 const { Args, tokenizeScript } = require('./args');
 const { COMMANDS, ALIASES, infoText } = require('./commands');
 const { ApError, fail, suggest } = require('./util');
-const { decodePNG } = require('./png');
+const { loadImage, readInput } = require('./image');
 const { PRESETS, SCHEMA } = require('./brushes');
 const { MODES } = require('./blend');
 const R = require('./raster');
@@ -108,9 +108,9 @@ function main(argv) {
       return 0;
     }
     if (cmd === 'open') {
-      const f = rest[0]; if (!f) fail('usage: apainty open image.png [force=1]');
+      const f = rest[0]; if (!f) fail('usage: apainty open image.png|jpg [force=1]');
       guardOverwrite(dir, rest.includes('force=1'));
-      const img = decodePNG(fs.readFileSync(f));
+      const img = loadImage(f);
       const d = Doc.create(dir, img.width, img.height, { name: path.basename(f) });
       const L = d.addLayer({ name: path.basename(f) }); d.pixels(L.id).set(img.data); d.addLayer({ name: 'Layer 1' }); d.save();
       console.log(`opened ${f} as ${img.width}x${img.height} project at ${dir}\n` + infoText(d));
@@ -119,7 +119,7 @@ function main(argv) {
     let cmds;
     if (inline !== null) cmds = tokenizeScript(inline);
     else if (cmd === 'run' || cmd === 'do' || cmd === 'script') {
-      const src = rest[0] && rest[0] !== '-' ? fs.readFileSync(rest[0], 'utf8') : fs.readFileSync(0, 'utf8');
+      const src = rest[0] && rest[0] !== '-' ? readInput(rest[0], 'script').toString('utf8') : fs.readFileSync(0, 'utf8');
       cmds = tokenizeScript(src);
     } else cmds = [{ tokens: [cmd, ...rest], line: 0 }];
     const doc = Doc.open(dir);

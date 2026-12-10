@@ -8,7 +8,7 @@ Raster painting CLI for AI agents. State persists in a project dir between calls
 - Script: one command per line or ` ; ` separated; `"quotes"` for values with spaces; `//` comments. Keys are case/-/_ insensitive: `jitter-angle`=`jitterangle`. Unknown keys/typos are errors with suggestions.
 - Flags (before command): `-k` keep going after error, `--atomic` roll back whole batch on error. Failed command leaves no partial change. Exit code 1 on error.
 - Every mutating command = 1 undo step. `undo [n]`, `redo [n]`, `history`. Undo is cheap and persistent: experiment freely.
-- `apainty open img.png` starts from an image. `apainty help [topic]`.
+- `apainty open img.png|jpg` starts from an image (PNG, baseline/progressive JPEG). `apainty help [topic]`.
 
 ## Workflow (recommended)
 1. `new`, then `view` to confirm. 2. Block in big shapes on separate layers (sky/ground/subject): `layer new name=..`, `rect/ellipse/polygon/shape d=`/`fill`/`gradient`.
@@ -62,7 +62,7 @@ Canvas: `crop x y w h`, `canvassize w h [anchor=center|topleft..]`, `resize w h 
 `view [out=path] [rect=x,y,w,h | at=x,y zoom=4 size=640x480] [zoom=] [max=900] [grid=auto|N|0] [rulers=0|1] [layers=ids] [hide=ids] [selection=1] [bg=checker|#fff] [mask=1 layer=ID]`
  Writes a PNG (default `<proj>/out/view.png`) and prints the mapping `canvas_x = rx + (px - ox)/zoom`. Grid numbers on the rulers are CANVAS coordinates. zoom>=3 shows crisp pixels. Selection shows as dashed outline + dim outside. Open the PNG with your image viewer tool.
 `pick x,y [sample=all|layer|ID r=radius]` -> hex/rgba/hsl. `palette [n=6 sample= rect=x,y,w,h]` dominant colors with %. `info` layers/selection/brush state. `history`.
-`export file.png|jpg|psd [scale= quality=92 bg=#fff rect= layers=]` (psd: all layers, groups, masks, blend modes, clipping, opacity preserved). `import file.png [x= y= scale= fit=1 name=]` as new layer.
+`export file.png|jpg|psd [scale= quality=92 bg=#fff rect= layers=]` (psd: all layers, groups, masks, blend modes, clipping, opacity preserved). `import file.png|jpg [x= y= scale= fit=1 name=]` as new layer (reference photos, textures).
 
 ## Tips / pitfalls
 - Command output is terse: `ok` info + bbox of change. Errors print `ERROR line N: ...` + reason; fix and re-run only the failed lines.

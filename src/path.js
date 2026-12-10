@@ -7,6 +7,7 @@ function nums(str) {
   return m ? m.map(Number) : [];
 }
 /** "x,y[,p] x,y[,p] ..." or flat "x y x y" -> [{x,y,p}] (p = NaN if absent). */
+const COORD_LIMIT = 100000;
 function parsePoints(str) {
   str = String(str).trim();
   const out = [];
@@ -23,6 +24,7 @@ function parsePoints(str) {
     for (let i = 0; i < n.length; i += 2) out.push({ x: n[i], y: n[i + 1], p: NaN });
   }
   for (const p of out) if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) fail('non-finite coordinate');
+  for (const p of out) if (Math.abs(p.x) > COORD_LIMIT || Math.abs(p.y) > COORD_LIMIT) fail(`coordinate ${p.x},${p.y} is out of range (|v| <= ${COORD_LIMIT}); canvas max is 16384px`);
   return out;
 }
 
@@ -187,4 +189,6 @@ class Stroke {
     return [x0, y0, x1, y1];
   }
 }
-module.exports = { nums, parsePoints, parseSvgPath, catmull, profile, Stroke, arcPoints };
+/** Reject absurd coordinates early (they would otherwise create billions of dabs). */
+function checkRange(pts) { for (const q of pts) { const x = Array.isArray(q) ? q[0] : q.x, y = Array.isArray(q) ? q[1] : q.y; if (!(Math.abs(x) <= COORD_LIMIT && Math.abs(y) <= COORD_LIMIT)) fail(`coordinate ${x},${y} is out of range (|v| <= ${COORD_LIMIT}); canvas max is 16384px`); } }
+module.exports = { checkRange, nums, parsePoints, parseSvgPath, catmull, profile, Stroke, arcPoints };

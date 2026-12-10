@@ -10,7 +10,8 @@ const P = require('./path');
 const E = require('./engine');
 const R = require('./raster');
 const { flatten, renderView, overBg, renderChildren } = require('./render');
-const { encodePNG, decodePNG } = require('./png');
+const { encodePNG } = require('./png');
+const { loadImage, writeOutput } = require('./image');
 const { encodeJPEG } = require('./jpeg');
 const { writePSD } = require('./psd');
 
@@ -93,7 +94,7 @@ function buildItems(S, b, mode) {
   const opts = { profile, defaultP: 1 };
   const items = [];
   if (d) {
-    for (const sp of P.parseSvgPath(d)) items.push({ stroke: new P.Stroke(sp.pts.map((q) => ({ x: q[0], y: q[1], p: NaN })), opts) });
+    for (const sp of P.parseSvgPath(d)) { P.checkRange(sp.pts); items.push({ stroke: new P.Stroke(sp.pts.map((q) => ({ x: q[0], y: q[1], p: NaN })), opts) }); }
   } else {
     const src = ptsS !== undefined ? ptsS : a.pos.join(' ');
     if (!src) fail(`${a.name}: give points, e.g. ${a.name} pts="10,10 60,40 120,20"  (x,y[,pressure] ...)`);
@@ -637,7 +638,7 @@ function viewCmd(S) {
   const v = renderView(doc, { rect, zoom, max: a.num('max', 900, 16, 4096), grid, rulers: a.has('rulers') ? a.bool('rulers') : undefined, bg: a.str('bg', 'checker'), selection: a.bool('selection', true), only, hide, layerMask: maskId, force: only });
   a.finish();
   ensureDir(out);
-  fs.writeFileSync(out, encodePNG(v.rgba, v.width, v.height, 4));
+  writeOutput(out, encodePNG(v.rgba, v.width, v.height, 4));
   return `view ${out} ${v.width}x${v.height} zoom=${+v.zoom.toFixed(3)} region=${v.rect.join(',')} content_origin=${v.margin.join(',')} grid=${v.step || 'off'}  (canvas_x = ${v.rect[0]} + (px-${v.margin[0]})/${+v.zoom.toFixed(3)}; canvas_y = ${v.rect[1]} + (py-${v.margin[1]})/${+v.zoom.toFixed(3)})`;
 }
 function exportCmd(S) {
@@ -647,21 +648,21 @@ function exportCmd(S) {
   const scale = a.num('scale', 1, 0.01, 16), q = a.num('quality', 92, 1, 100), bgS = a.str('bg'), rect = a.list('rect', 4), only = ids(doc, a.str('layers'));
   a.finish();
   const out = path.resolve(file); ensureDir(out);
-  if (ext === 'psd') { fs.writeFileSync(out, writePSD(doc)); return `exported ${out} (PSD, ${doc.layers.length} layers)`; }
+  if (ext === 'psd') { writeOutput(out, writePSD(doc)); return `exported ${out} (PSD, ${doc.layers.length} layers)`; }
   const rc = clipRect(rect || [0, 0, W, H], W, H);
   const fl = flatten(doc, rc, { only, force: only });
   let data = fl.data, w = rc[2], h = rc[3];
   const bg = bgS ? parseColor(bgS, doc.swatches) : ext === 'jpg' || ext === 'jpeg' ? parseColor(doc.background || '#ffffff') : doc.background && !bgS ? null : null;
   if (bg) overBg(data, w, h, bg);
   if (scale !== 1) { const nw = Math.max(1, Math.round(w * scale)), nh = Math.max(1, Math.round(h * scale)); data = R.resample(data, w, h, nw, nh, scale > 1 ? 'linear' : 'linear'); w = nw; h = nh; }
-  if (ext === 'png') fs.writeFileSync(out, encodePNG(data, w, h, 4, { dpi: doc.dpi > 72 ? doc.dpi : 0 }));
-  else if (ext === 'jpg' || ext === 'jpeg') fs.writeFileSync(out, encodeJPEG(data, w, h, q, [255, 255, 255]));
+  if (ext === 'png') writeOutput(out, encodePNG(data, w, h, 4, { dpi: doc.dpi > 72 ? doc.dpi : 0 }));
+  else if (ext === 'jpg' || ext === 'jpeg') writeOutput(out, encodeJPEG(data, w, h, q, [255, 255, 255]));
   else fail(`export: unsupported format '.${ext}' (png, jpg, psd)`);
   return `exported ${out} ${w}x${h} (${ext.toUpperCase()}${bg ? ', flattened' : ''})`;
 }
 function importCmd(S) {
   const { doc, a } = S, file = a.pos[0] || a.req('file');
-  const img = decodePNG(fs.readFileSync(file)), x = Math.round(a.num('x', 0)), y = Math.round(a.num('y', 0)), sc = a.num('scale', 1, 0.01, 50), name = a.str('name', path.basename(file)), fit = a.bool('fit', false);
+  const img = loadImage(file), x = Math.round(a.num('x', 0)), y = Math.round(a.num('y', 0)), sc = a.num('scale', 1, 0.01, 50), name = a.str('name', path.basename(file)), fit = a.bool('fit', false);
   a.finish();
   let { width: w, height: h, data } = img;
   let s = sc;
