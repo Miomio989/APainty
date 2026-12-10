@@ -1,0 +1,11 @@
+{
+  "name": "apainty",
+  "version": "0.1.0",
+  "description": "Agent-first CLI for digital painting: brushes, layers, blend modes, masks, filters, zoomable views, PNG/JPG/PSD export. Zero dependencies.",
+  "license": "MIT",
+  "bin": { "apainty": "bin/apainty.js" },
+  "main": "src/index.js",
+  "scripts": { "test": "node --test test/" },
+  "engines": { "node": ">=18" },
+  "keywords": ["painting", "cli", "agent", "raster", "psd", "brush"]
+}
