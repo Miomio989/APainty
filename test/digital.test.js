@@ -123,7 +123,32 @@ test('every preset renders without error', () => {
   s.ap('layer', 'new');
   const { PRESETS } = require('../src/brushes');
   for (const name of Object.keys(PRESETS)) {
-    const r = s.ap('stroke', 'pts=10,50 60,30 110,70 150,50', 'brush=' + name, 'size=14');
+    const r = s.ap('stroke', 'pts=10,50 60,30 110,70 150,50', 'brush=' + name, 'size=14', 'cloneoff=5,5');
     assert.strictEqual(r.code, 0, name + ': ' + r.err);
   }
+});
+
+test('Procreate retouch brushes: liquify push moves pixels, clone stamps from source, filter brush paints an effect', () => {
+  let s = session('120x80');
+  s.ap('dot', '40,40', 'size=20', 'hardness=1', 'color=#f00');
+  assert.strictEqual(s.px(s.img(), 62, 40)[3], 0);
+  assert.strictEqual(s.ap('stroke', 'pts=30,40 90,40', 'brush=liquify', 'size=50', 'distort=1', 'curve=0').code, 0);
+  assert.ok(s.px(s.img(), 62, 40)[3] > 60, 'red dragged to the right');
+  for (const liq of ['twirl', 'twirlccw', 'pinch', 'expand', 'crystals', 'edge', 'reconstruct']) assert.strictEqual(s.ap('stroke', 'pts=30,40 60,45 90,40', 'brush=liquify', 'liq=' + liq, 'size=40').code, 0, liq);
+  s = session('120x80');
+  s.ap('dot', '20,20', 'size=10', 'hardness=1', 'color=#f00');
+  assert.strictEqual(s.ap('stroke', 'pts=80,60 81,60', 'brush=clone', 'size=24', 'clone=20,20', 'curve=0').code, 0);
+  const c = s.px(s.img(), 80, 60); assert.ok(c[0] > 200 && c[3] > 200, c.join());
+  assert.match(s.ap('stroke', 'pts=1,1 5,5', 'brush=clone').err, /needs clone/);
+  s = session('120x80', '#ff0000');
+  assert.strictEqual(s.ap('stroke', 'pts=20,40 100,40', 'brush=fxbrush', 'fx=invert', 'layer=Background', 'size=20', 'hardness=1', 'curve=0').code, 0);
+  const im = s.img(); assert.ok(s.px(im, 60, 40)[0] < 30 && s.px(im, 60, 40)[2] > 200, 'inverted under the brush'); assert.ok(s.px(im, 60, 10)[0] > 200, 'untouched elsewhere');
+});
+test('new Procreate filters run and change pixels', () => {
+  const s = session('64x48', '#336699');
+  for (const f of ['colorbalance cr=30 yb=-20', 'recolor from=#336699 to=#cc3333', 'bloom radius=6', 'glitch type=signal', 'glitch type=artifact', 'glitch type=wave', 'glitch type=diverge', 'halftone type=fullcolor size=6', 'halftone type=screen size=6', 'halftone type=newspaper size=6', 'chroma amount=3', 'chroma type=displacement amount=3', 'zoomblur amount=0.2', 'spinblur angle=10', 'twirl radius=20', 'bulge amount=0.5', 'perlin amount=20']) {
+    const r = s.ap('-k', 'filter', ...f.split(' '), 'layer=Background'); assert.strictEqual(r.code, 0, f + ': ' + r.err);
+  }
+  assert.strictEqual(s.ap('filter', 'halftone', 'type=bogus', 'layer=Background').code, 1);
+  assert.ok(s.px(s.img(), 5, 5)[0] !== 0x33 || s.px(s.img(), 20, 20)[0] !== 0x33, 'filters changed the background');
 });

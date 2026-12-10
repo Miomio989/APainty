@@ -421,10 +421,11 @@ function filterCmd(S) {
   const sel = t.ctx.sel;
   let rect = [0, 0, t.W, t.H];
   if (sel) { const b = selBounds(sel, t.W, t.H); if (!b) fail('selection empty'); const m = a.num('margin', 0); rect = clipRect([b[0] - m, b[1] - m, b[2] + 2 * m, b[3] + 2 * m], t.W, t.H); }
-  const pad = ['blur', 'sharpen', 'glow', 'motion', 'kuwahara'].includes(name) ? Math.ceil(a.num('radius', a.num('dist', 24)) * 1.5) : 0;
+  const pad = ['blur', 'sharpen', 'glow', 'motion', 'kuwahara', 'bloom'].includes(name) ? Math.ceil(a.num('radius', a.num('dist', 24)) * 1.5) : 0;
   const prect = clipRect([rect[0] - pad, rect[1] - pad, rect[2] + 2 * pad, rect[3] + 2 * pad], t.W, t.H);
   const [px, py, pw, ph] = prect, src = new Uint8Array(pw * ph * 4);
   for (let y = 0; y < ph; y++) src.set(t.ctx.data.subarray(((py + y) * t.W + px) * 4, ((py + y) * t.W + px + pw) * 4), y * pw * 4);
+  a.origin = [px, py]; a.canvas = [t.W, t.H];
   const out = R.runFilter(name, src, pw, ph, a, doc.swatches);
   a.finish();
   const outR = new Uint8ClampedArray(rect[2] * rect[3] * 4);

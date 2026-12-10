@@ -288,6 +288,7 @@ function postProcess(Af, bw, bh, bx, by, b, cx, cy) {
  */
 function paintStrokes(ctx, b, items, color) {
   const { W, H } = ctx;
+  if (b.mode === 'liquify' || b.mode === 'clone' || b.mode === 'filter') return require('./fxbrush').paint(ctx, b, items, color);
   const rng = mulberry32(Math.floor(b.seed * 7919) + 13);
   const P = prepare(b, ctx.signals, ctx.swatches);
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;

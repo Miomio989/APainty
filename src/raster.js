@@ -394,10 +394,11 @@ function runFilter(name, src, w, h, a, swatches) {
       }
       return out;
     }
-    default: return fail(`unknown filter '${name}'; list: ${FILTERS.join(' ')}`);
+    default: if (FILTERS.includes(name)) return require('./filters2').run(name, src, w, h, a, swatches); return fail(`unknown filter '${name}'; list: ${FILTERS.join(' ')}`);
   }
 }
 const FILTERS = ['blur', 'motion', 'sharpen', 'glow', 'noise', 'levels', 'curves', 'brightness', 'hsl', 'colorize', 'invert', 'desaturate', 'threshold', 'posterize', 'gradmap', 'pixelate', 'kuwahara', 'edges', 'distort', 'clouds', 'vignette'];
+FILTERS.push(...require('./filters2').NAMES);
 // ---------- resampling ----------
 function axisWeights(sd, dd, kernel) {
   const scale = sd / dd, support = kernel === 'nearest' ? 0 : Math.max(1, scale), out = [];
