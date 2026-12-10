@@ -1,6 +1,7 @@
 'use strict';
 // Brush parameter schema, presets and normalisation.
 const { fail, suggest } = require('./util');
+const X = require('./expr');
 const N = 'n', B = 'b', E = 'e', S = 's';
 // name: [type, default, min, max | enum list, description]
 const SCHEMA = {
@@ -12,7 +13,9 @@ const SCHEMA = {
   roundness: [N, 1, 0.05, 1, 'tip minor/major axis'],
   angle: [N, 0, -360, 360, 'tip angle deg (+stroke direction if follow=1)'],
   follow: [B, 0, 0, 1, 'tip rotates along stroke direction'],
-  tip: [E, 'round', ['round', 'square', 'bristle', 'chalk', 'sponge', 'hair'], 'tip shape'],
+  tip: [E, 'round', ['round', 'square', 'bristle', 'chalk', 'sponge', 'hair', 'poly', 'star', 'ring', 'cross', 'diamond', 'triangle', 'pixel', 'blob', 'droplet', 'spark'], 'tip shape (poly/star/ring/cross/diamond/triangle/pixel are geometric; blob/droplet/spark generative)'],
+  sides: [N, 5, 3, 12, 'poly/star tip corner count'],
+  inner: [N, 0.45, 0.05, 0.95, 'star inner radius / ring inner radius / cross arm width (ratio)'],
   bristles: [N, 32, 3, 300, 'bristle count for bristle/hair tips'],
   scatter: [N, 0, 0, 30, 'random dab offset, x size'],
   count: [N, 1, 1, 64, 'dabs per step (splatter)'],
@@ -41,6 +44,34 @@ const SCHEMA = {
   wet: [N, 0, 0, 1, 'watercolour edge darkening'],
   bleed: [N, 0, 0, 20, 'watercolour edge softening px'],
   taper: [S, '', null, null, 'in,out taper fractions e.g. 0.2,0.3'],
+  smooth: [N, 0, 0, 1, 'stroke stabilisation: smooths the input path (vector-like lines)'],
+  aa: [B, 1, 0, 1, 'anti-aliasing; 0 = hard pixel edges'],
+  snap: [N, 0, 0, 256, 'snap dab centres to an N px grid (pixel-art / mosaic look)'],
+  build: [E, 'over', ['over', 'max', 'add'], 'how dabs accumulate in one stroke: over (default) | max (flat uniform glaze) | add (intense)'],
+  levels: [N, 0, 0, 16, 'posterise stroke coverage into N flat bands (cel-shaded softness)'],
+  dither: [N, 0, 0, 1, 'ordered-dither the stroke coverage (digital airbrush)'],
+  pattern: [E, 'none', ['none', ...X.PATTERNS], 'procedural pattern applied to the stroke coverage'],
+  pmode: [E, 'mask', ['mask', 'threshold'], 'pattern as mask (stripes/dots) or as halftone threshold (coverage -> dot size)'],
+  pscale: [N, 8, 1, 400, 'pattern cell/period px'],
+  pangle: [N, 0, -360, 360, 'pattern angle deg'],
+  pduty: [N, 0.5, 0.02, 0.98, 'pattern mask fill ratio'],
+  pamount: [N, 1, 0, 1, 'pattern strength'],
+  cgrad: [S, '', null, null, 'colour gradient stops along the stroke e.g. "#f00 #ff0:0.5 #00f" (Black Ink gradient colour)'],
+  cmap: [S, 't', null, null, 'expression 0..1 that indexes cgrad (default t = position along stroke; try speed, pressure, length/300)'],
+  cpick: [E, 'off', ['off', 'start', 'dab'], 'colour from canvas: start = autopick at stroke start, dab = image-based, per dab'],
+  csrc: [S, 'all', null, null, 'cpick source: all (visible composite) | layer | layer id/name (reference image)'],
+  shade: [S, '', null, null, 'per-pixel coverage expression, vars u v r th x y pressure speed length total t seed size rand (brush shader)'],
+  ctlsize: [S, '', null, null, 'controller: expression for size (var base = current value; also pressure speed length total t index time x y dir curv rand seed size)'],
+  ctlflow: [S, '', null, null, 'controller for per-dab alpha 0..1'],
+  ctlangle: [S, '', null, null, 'controller for tip angle (degrees)'],
+  ctlroundness: [S, '', null, null, 'controller for roundness 0.05..1'],
+  ctlhardness: [S, '', null, null, 'controller for hardness 0..1'],
+  ctlspacing: [S, '', null, null, 'controller for dab spacing'],
+  ctlscatter: [S, '', null, null, 'controller for scatter (x size)'],
+  ctloffset: [S, '', null, null, 'controller for sideways offset px (perpendicular to the stroke): waves, helices'],
+  ctlhue: [S, '', null, null, 'controller for hue shift (degrees)'],
+  ctlsat: [S, '', null, null, 'controller for saturation shift -1..1'],
+  ctllight: [S, '', null, null, 'controller for lightness shift -1..1'],
   seed: [N, 1, 0, 1e9, 'random seed'],
 };
 const KEYS = Object.keys(SCHEMA);
@@ -69,6 +100,31 @@ const PRESETS = {
   sponge: [P({ size: 44, tip: 'sponge', spacing: 0.18, scatter: 0.15, jitterangle: 1, flow: 0.45, grain: 0.3, grainscale: 1.5 }), 'sponge dabbing texture'],
   splatter: [P({ size: 7, hardness: 1, spacing: 0.6, count: 14, scatter: 5, jitter: 0.8, flow: 1 }), 'paint splatter dots'],
   fur: [P({ size: 40, tip: 'hair', bristles: 70, spacing: 0.04, follow: 1, flow: 0.7, tone: 0.5, jitter: 0.04, mode: 'mix', mix: 0.1, load: 0.99, autop: 1 }), 'many fine hairs along the stroke'],
+  // ---- digital / generative brushes (Black Ink-style: computed, not simulated media) ----
+  neon: [P({ size: 14, hardness: 0.25, spacing: 0.05, blend: 'linear-dodge', flow: 0.55, smooth: 0.3 }), 'additive glow line; stack strokes to burn to white'],
+  vector: [P({ size: 4, hardness: 1, spacing: 0.04, smooth: 0.9, taper: '0.08,0.08' }), 'perfectly smooth constant-width vector-like line'],
+  lineart: [P({ size: 5, hardness: 1, spacing: 0.04, smooth: 0.7, psize: 0.7, pcurve: 1.1, autop: 1, taper: '0.15,0.25' }), 'stabilised pressure line art with tapered ends'],
+  pixel: [P({ size: 4, tip: 'pixel', hardness: 1, aa: 0, snap: 4, spacing: 0.5 }), 'pixel-art block brush (snaps to a grid = size)'],
+  mosaic: [P({ size: 16, tip: 'pixel', hardness: 1, aa: 0, snap: 16, spacing: 0.5, cpick: 'dab', csrc: 'all' }), 'blocks coloured from what is already on the canvas (pixelate by hand)'],
+  dither: [P({ size: 60, hardness: 0, flow: 0.35, spacing: 0.06, dither: 1 }), 'ordered-dither airbrush (1-bit digital gradient)'],
+  cel: [P({ size: 50, hardness: 0.1, flow: 0.9, spacing: 0.06, levels: 3 }), 'soft brush quantised into flat cel bands'],
+  halftone: [P({ size: 70, hardness: 0, flow: 0.3, spacing: 0.06, pattern: 'dots', pmode: 'threshold', pscale: 7, pangle: 45 }), 'halftone dots whose size follows build-up'],
+  scanline: [P({ size: 60, hardness: 0.2, flow: 0.6, spacing: 0.06, pattern: 'stripes', pscale: 4, pangle: 0 }), 'airbrush cut into scanlines'],
+  hatch: [P({ size: 40, hardness: 0.3, flow: 0.85, spacing: 0.06, pattern: 'hatch', pscale: 5, pangle: 45, pduty: 0.35 }), 'hatching shading'],
+  crosshatch: [P({ size: 44, hardness: 0.3, flow: 0.85, spacing: 0.06, pattern: 'crosshatch', pscale: 6, pangle: 45, pduty: 0.3 }), 'cross-hatching'],
+  prism: [P({ size: 12, hardness: 1, spacing: 0.05, smooth: 0.4, cgrad: '#ff3b3b #ffd23b #3bff6e #3bd7ff #6b3bff #ff3bd7 #ff3b3b', cmap: 'fract(length/420)' }), 'rainbow that travels along the stroke'],
+  heat: [P({ size: 16, hardness: 0.6, spacing: 0.05, cgrad: '#05010f #4b0a7a #d3342b #ff9a1f #fff3a0', cmap: 'speed*1.7+pressure*0.2', psize: 0.4, autop: 1 }), 'thermal colour driven by pen speed'],
+  ribbon: [P({ size: 30, tip: 'square', roundness: 0.5, follow: 1, hardness: 1, spacing: 0.04, ctlroundness: 'abs(sin(length*0.03))*0.92+0.06' }), 'twisting ribbon (width driven by distance travelled)'],
+  sine: [P({ size: 6, hardness: 1, spacing: 0.1, ctloffset: 'sin(length*0.06)*size*3' }), 'wave line oscillating around the path'],
+  spikes: [P({ size: 24, tip: 'star', sides: 3, inner: 0.2, follow: 1, hardness: 1, spacing: 0.7, ctlsize: 'base*(0.35+0.65*noise(length*0.04))' }), 'thorn/crystal spikes with noise-driven size'],
+  bubbles: [P({ size: 22, tip: 'ring', inner: 0.8, hardness: 0.9, spacing: 1.4, scatter: 0.3, jitter: 0.75, flow: 0.9, jittercolor: 0.2 }), 'scattered hollow bubbles'],
+  confetti: [P({ size: 14, tip: 'star', sides: 5, hardness: 1, spacing: 1.1, count: 2, scatter: 2, jitterangle: 1, jitter: 0.5, jittercolor: 0.7 }), 'random colourful stars'],
+  sparks: [P({ size: 30, tip: 'spark', spacing: 0.7, scatter: 0.4, jitterangle: 1, jitter: 0.6, flow: 0.9, blend: 'screen' }), 'radial sparks (screen blend)'],
+  droplets: [P({ size: 26, tip: 'droplet', spacing: 0.9, jitterangle: 1, jitter: 0.35, hardness: 0.95 }), 'ink droplets with satellites'],
+  blobby: [P({ size: 34, tip: 'blob', spacing: 0.3, jitterangle: 1, jitter: 0.15, hardness: 0.95 }), 'blobby noise shapes'],
+  dashed: [P({ size: 6, hardness: 1, spacing: 0.05, shade: 'step(0.4, fract(length/(size*3)))' }), 'dashed line (shader-based)'],
+  dotted: [P({ size: 7, hardness: 1, spacing: 2.2 }), 'dotted line'],
+  glitchpen: [P({ size: 30, tip: 'square', roundness: 0.18, hardness: 1, aa: 0, spacing: 0.35, snap: 2, jitter: 0.5, jitteropacity: 0.5, jittercolor: 0.5, ctlscatter: 'rand*0.8' }), 'blocky digital glitch strokes'],
   eraser: [P({ size: 20, hardness: 1, mode: 'erase', spacing: 0.06 }), 'hard eraser'],
   erasersoft: [P({ size: 40, hardness: 0.1, mode: 'erase', spacing: 0.08 }), 'soft eraser'],
   smudge: [P({ size: 30, hardness: 0.5, mode: 'smudge', smudge: 0.7, length: 0.88, spacing: 0.06 }), 'finger smudge'],
@@ -79,8 +135,8 @@ const PRESETS = {
   saturate: [P({ size: 50, hardness: 0.1, mode: 'saturate', flow: 0.3, spacing: 0.08 }), 'boost saturation'],
   desaturate: [P({ size: 50, hardness: 0.1, mode: 'desaturate', flow: 0.3, spacing: 0.08 }), 'reduce saturation'],
 };
-const normKey = (k) => String(k).replace(/[-_]/g, '').toLowerCase();
-const ALIASES = { diameter: 'size', alpha: 'opacity', op: 'opacity', hard: 'hardness', space: 'spacing', round: 'roundness', rotation: 'angle', rot: 'angle', jitterrot: 'jitterangle', jitters: 'jitter', pressuresize: 'psize', pressureopacity: 'popacity', pressureflow: 'pflow', pressurecurve: 'pcurve', brushmode: 'mode', blendmode: 'blend' };
+const normKey = (k) => String(k).replace(/[-_.]/g, '').toLowerCase();
+const ALIASES = { stabilize: 'smooth', stabilise: 'smooth', stabilization: 'smooth', ctlopacity: 'ctlflow', ctlrotation: 'ctlangle', ctlrot: 'ctlangle', ctlwave: 'ctloffset', ctlcolor: 'ctlhue', gradient: 'cgrad', colorgradient: 'cgrad', colormap: 'cmap', colorpick: 'cpick', colorsource: 'csrc', shader: 'shade', diameter: 'size', alpha: 'opacity', op: 'opacity', hard: 'hardness', space: 'spacing', round: 'roundness', rotation: 'angle', rot: 'angle', jitterrot: 'jitterangle', jitters: 'jitter', pressuresize: 'psize', pressureopacity: 'popacity', pressureflow: 'pflow', pressurecurve: 'pcurve', brushmode: 'mode', blendmode: 'blend' };
 function coerce(name, raw, blendModes) {
   const [type, , a, b] = SCHEMA[name];
   if (type === N || type === B) {
@@ -95,7 +151,9 @@ function coerce(name, raw, blendModes) {
     if (list && !list.includes(v)) fail(`brush param ${name}: '${raw}' invalid; use ${list.join('|')}`);
     return v;
   }
-  return String(raw);
+  const sv = String(raw);
+  if (sv && (name.startsWith('ctl') || name === 'shade' || name === 'cmap')) X.check(sv);
+  return sv;
 }
 /** Resolve a preset name (with fuzzy suggestions). */
 function preset(name) {

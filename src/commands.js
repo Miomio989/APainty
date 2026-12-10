@@ -36,13 +36,13 @@ function target(S) {
   if (!maskMode) {
     const key = 'L' + l.id;
     const data = doc.pixels(l.id);
-    return { l, key, W, H, maskMode, ctx: { W, H, data, sel, alphaLock: isAlphaLock(l), beforeWrite: (r) => doc.touch(key, r), flatten: flat }, finish() {}, hidden: !l.visible };
+    return { l, key, W, H, maskMode, ctx: { W, H, data, sel, alphaLock: isAlphaLock(l), beforeWrite: (r) => doc.touch(key, r), flatten: flat, sampleLayer: (ref) => sampleSource(S, ref, doc), signals: doc.settings.signals || {}, swatches: doc.swatches }, finish() {}, hidden: !l.visible };
   }
   const key = 'M' + l.id, m = doc.maskRes(l.id), tmp = new Uint8Array(W * H * 4);
   for (let i = 0; i < W * H; i++) { const v = m.data[i]; tmp[i * 4] = tmp[i * 4 + 1] = tmp[i * 4 + 2] = v; tmp[i * 4 + 3] = 255; }
   return {
     l, key, W, H, maskMode, hidden: false,
-    ctx: { W, H, data: tmp, sel, alphaLock: false, beforeWrite: (r) => doc.touch(key, r), flatten: flat },
+    ctx: { W, H, data: tmp, sel, alphaLock: false, beforeWrite: (r) => doc.touch(key, r), flatten: flat, sampleLayer: (ref) => sampleSource(S, ref, doc), signals: doc.settings.signals || {}, swatches: doc.swatches },
     finish(bbox) { if (!bbox) return; const [x, y, w, h] = bbox; for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) m.data[j * W + i] = tmp[(j * W + i) * 4]; doc.markDirty(key); },
   };
 }
@@ -68,7 +68,7 @@ function symItems(items, sym, W, H) {
   const out = items.slice();
   for (const it of items) for (const tf of tfs) {
     const st = it.stroke, verts = [];
-    for (let i = 0; i < st.n; i++) { const [x, y] = tf.f(st.xs[i], st.ys[i]); verts.push({ x, y, p: st.hasP ? st.ps[i] : NaN }); }
+    for (let i = 0; i < st.n; i++) { const [x, y] = tf.f(st.xs[i], st.ys[i]); verts.push({ x, y, p: st.hasP ? st.ps[i] : NaN, sp: st.hasSp ? st.sps[i] : undefined }); }
     out.push({ stroke: new P.Stroke(verts, { profile: st.prof, defaultP: st.defaultP }), ang: tf.ang });
   }
   return out;
@@ -86,6 +86,16 @@ function runStrokes(S, t, b, items, color) {
   t.finish(res.bbox);
   return res;
 }
+const smoothSigma = (b) => b.smooth * (6 + b.size * 0.8);
+/** Subdivide a polyline to ~1.5px vertices (pressure/speed interpolated) so stabilisation can act on it. */
+function densify(v) {
+  const out = [v[0]];
+  for (let i = 1; i < v.length; i++) {
+    const a = v[i - 1], c = v[i], n = Math.min(400, Math.max(1, Math.ceil(Math.hypot(c.x - a.x, c.y - a.y) / 1.5)));
+    for (let k = 1; k <= n; k++) { const t = k / n; out.push({ x: a.x + (c.x - a.x) * t, y: a.y + (c.y - a.y) * t, p: Number.isNaN(a.p) || Number.isNaN(c.p) ? NaN : a.p + (c.p - a.p) * t, sp: a.sp === undefined || c.sp === undefined ? undefined : a.sp + (c.sp - a.sp) * t }); }
+  }
+  return out;
+}
 function buildItems(S, b, mode) {
   const { a } = S;
   const ptsS = a.raw('pts'), d = a.raw('d'), curve = a.bool('curve', mode === 'stroke'), closed = a.bool('close', false);
@@ -94,13 +104,15 @@ function buildItems(S, b, mode) {
   const opts = { profile, defaultP: 1 };
   const items = [];
   if (d) {
-    for (const sp of P.parseSvgPath(d)) { P.checkRange(sp.pts); items.push({ stroke: new P.Stroke(sp.pts.map((q) => ({ x: q[0], y: q[1], p: NaN })), opts) }); }
+    for (const sp of P.parseSvgPath(d)) { P.checkRange(sp.pts); let vv = sp.pts.map((q) => ({ x: q[0], y: q[1], p: NaN })); if (b.smooth > 0) vv = P.smoothVerts(vv, smoothSigma(b)); items.push({ stroke: new P.Stroke(vv, opts) }); }
   } else {
     const src = ptsS !== undefined ? ptsS : a.pos.join(' ');
     if (!src) fail(`${a.name}: give points, e.g. ${a.name} pts="10,10 60,40 120,20"  (x,y[,pressure] ...)`);
     let v = P.parsePoints(src);
     if (closed && v.length > 1) v = v.concat([{ x: v[0].x, y: v[0].y, p: v[0].p }]);
+    P.annotateSpeed(v);
     if (curve && v.length >= 3) v = P.catmull(v);
+    if (b.smooth > 0) v = P.smoothVerts(curve ? v : densify(v), smoothSigma(b));
     items.push({ stroke: new P.Stroke(v, opts) });
   }
   return items;
@@ -159,7 +171,24 @@ function brushCmd(S) {
     return `brush saved as '${key}' (base=${custom[key].base}, ${Object.keys(custom[key].params).length} custom params) and selected; use: brush ${key}  or  stroke brush=${key}`;
   }
   const b = B.makeBrush(t.brush || 'round', t.overrides, MODES, custom);
+  E.prepare(b, doc.settings.signals, doc.swatches);
   return `brush ${b.name} size=${fmt(b.size)} opacity=${fmt(b.opacity)} flow=${fmt(b.flow)} hardness=${fmt(b.hardness)} mode=${b.mode} color=${t.color || '#000000'}`;
+}
+function signalCmd(S) {
+  const { doc, a } = S, sig = doc.settings.signals || (doc.settings.signals = {});
+  const X = require('./expr'), sub = (a.pos[0] || '').toLowerCase();
+  if (sub === 'del' || sub === 'delete') { const n = (a.pos[1] || '').toLowerCase(); a.finish(); if (!sig[n]) fail(`no signal '${n}'`); delete sig[n]; return `signal '${n}' deleted`; }
+  if (sub === 'list' || (!sub && !a.kv.size)) { a.finish(); const k = Object.keys(sig); return k.length ? 'signals: ' + k.map((n) => `${n}=${sig[n]}`).join('; ') : 'no signals (define: signal wobble="sin(length*0.05)*0.5+0.5"; use inside any ctl.*/shade/cmap expression)'; }
+  const reserved = new Set([...Object.keys(X.FN), ...Object.keys(X.CONSTS), ...X.VARS_DAB, ...X.VARS_SHADE]);
+  for (const k of [...a.kv.keys()]) {
+    const src = a.raw(k);
+    if (!/^[a-z][a-z0-9]*$/.test(k)) fail(`signal name '${k}' must be lowercase letters/digits`);
+    if (reserved.has(k)) fail(`'${k}' is a built-in name; choose another signal name`);
+    X.compile(src, X.VARS_DAB, Object.assign({}, sig, { [k]: src })); // validates names, functions, cycles
+    sig[k] = src;
+  }
+  a.finish();
+  return 'signals: ' + Object.keys(sig).map((n) => `${n}=${sig[n]}`).join('; ');
 }
 function colorCmd(S) {
   const { doc, a } = S;
@@ -718,7 +747,7 @@ function bgCmd(S) {
   doc.background = toHex(parseColor(v, doc.swatches)); return `document background ${doc.background} (used by view/jpg/psd composite)`;
 }
 const COMMANDS = {
-  brush: { fn: brushCmd }, color: { fn: colorCmd }, swatch: { fn: swatchCmd }, symmetry: { fn: symCmd },
+  brush: { fn: brushCmd }, signal: { fn: signalCmd }, color: { fn: colorCmd }, swatch: { fn: swatchCmd }, symmetry: { fn: symCmd },
   stroke: { fn: (S) => strokeCmd(S, 'stroke') }, line: { fn: (S) => strokeCmd(S, 'line') }, poly: { fn: (S) => strokeCmd(S, 'poly') }, dot: { fn: dotCmd },
   rect: { fn: rectCmd }, ellipse: { fn: ellipseCmd }, polygon: { fn: polygonCmd }, star: { fn: starCmd }, shape: { fn: shapeCmdD },
   fill: { fn: fillCmd }, gradient: { fn: gradientCmd }, clear: { fn: clearCmd },
@@ -731,5 +760,5 @@ const COMMANDS = {
   undo: { fn: (S) => { const n = S.a.pos[0] ? Number(S.a.pos[0]) : 1; S.a.finish(); const r = S.doc.undo(n); return r.length ? `undid ${r.length}: ${r.join(' | ')}` : 'nothing to undo'; }, raw: true },
   redo: { fn: (S) => { const n = S.a.pos[0] ? Number(S.a.pos[0]) : 1; S.a.finish(); const r = S.doc.redo(n); return r.length ? `redid ${r.length}: ${r.join(' | ')}` : 'nothing to redo'; }, raw: true },
 };
-const ALIASES = { deselect: ['select', 'none'], eraser: null, polyline: 'poly', circle: 'ellipse', pen: 'stroke', paint: 'stroke', bucket: 'fill', layers: ['layer', 'list'], size: null };
+const ALIASES = { signals: 'signal', ctl: 'signal', deselect: ['select', 'none'], eraser: null, polyline: 'poly', circle: 'ellipse', pen: 'stroke', paint: 'stroke', bucket: 'fill', layers: ['layer', 'list'], size: null };
 module.exports = { COMMANDS, ALIASES, infoText, selBounds };

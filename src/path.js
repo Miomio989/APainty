@@ -114,8 +114,39 @@ function catmull(P) {
     for (let k = 1; k <= n; k++) {
       const t = k / n, t2 = t * t, t3 = t2 * t;
       const f = (a, b, c, d) => 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
-      out.push({ x: f(p0.x, p1.x, p2.x, p3.x), y: f(p0.y, p1.y, p2.y, p3.y), p: Number.isNaN(p1.p) || Number.isNaN(p2.p) ? NaN : p1.p + (p2.p - p1.p) * t });
+      out.push({ x: f(p0.x, p1.x, p2.x, p3.x), y: f(p0.y, p1.y, p2.y, p3.y), p: Number.isNaN(p1.p) || Number.isNaN(p2.p) ? NaN : p1.p + (p2.p - p1.p) * t, sp: p1.sp === undefined || p2.sp === undefined ? undefined : p1.sp + (p2.sp - p1.sp) * t });
     }
+  }
+  return out;
+}
+/** Pen speed per input vertex from point spacing (constant sampling rate => denser points = slower). 0.5 = average. */
+function annotateSpeed(v) {
+  const n = v.length;
+  if (n < 2) { for (const q of v) q.sp = 0.5; return v; }
+  const seg = []; let sum = 0;
+  for (let i = 0; i < n - 1; i++) { const d = Math.hypot(v[i + 1].x - v[i].x, v[i + 1].y - v[i].y); seg.push(d); sum += d; }
+  const mean = sum / seg.length || 1;
+  for (let i = 0; i < n; i++) {
+    const a = i > 0 ? seg[i - 1] : seg[0], b = i < n - 1 ? seg[i] : seg[n - 2];
+    v[i].sp = clamp(((a + b) / 2 / mean) * 0.5, 0, 1);
+  }
+  return v;
+}
+/** Stabilise a dense polyline: gaussian smoothing over arclength (sigma px), endpoints pinned. Keeps pressure/speed. */
+function smoothVerts(v, sigma) {
+  const n = v.length;
+  if (n < 3 || !(sigma > 0.3)) return v;
+  const cum = new Float64Array(n);
+  for (let i = 1; i < n; i++) cum[i] = cum[i - 1] + Math.hypot(v[i].x - v[i - 1].x, v[i].y - v[i - 1].y);
+  const out = new Array(n), reach = sigma * 2.6;
+  for (let i = 0; i < n; i++) {
+    const edge = Math.min(cum[i], cum[n - 1] - cum[i]);
+    if (edge < 1e-6) { out[i] = v[i]; continue; }
+    const sg = Math.min(sigma, edge / 1.5 + 0.01); // shrink the kernel near the ends so they stay put
+    let sw = 0, sx = 0, sy = 0;
+    for (let j = i; j >= 0 && cum[i] - cum[j] <= reach; j--) { const w = Math.exp(-0.5 * ((cum[i] - cum[j]) / sg) ** 2); sw += w; sx += w * v[j].x; sy += w * v[j].y; }
+    for (let j = i + 1; j < n && cum[j] - cum[i] <= reach; j++) { const w = Math.exp(-0.5 * ((cum[j] - cum[i]) / sg) ** 2); sw += w; sx += w * v[j].x; sy += w * v[j].y; }
+    out[i] = { x: sx / sw, y: sy / sw, p: v[i].p, sp: v[i].sp };
   }
   return out;
 }
@@ -142,11 +173,13 @@ class Stroke {
   constructor(verts, opts) {
     opts = opts || {};
     const v = [];
-    for (const q of verts) { const l = v[v.length - 1]; if (!l || Math.hypot(q.x - l.x, q.y - l.y) > 1e-6) v.push({ x: q.x, y: q.y, p: q.p }); else if (!Number.isNaN(q.p)) l.p = q.p; }
+    for (const q of verts) { const l = v[v.length - 1]; if (!l || Math.hypot(q.x - l.x, q.y - l.y) > 1e-6) v.push({ x: q.x, y: q.y, p: q.p, sp: q.sp }); else if (!Number.isNaN(q.p)) l.p = q.p; }
     this.n = v.length;
     this.xs = new Float64Array(v.length); this.ys = new Float64Array(v.length); this.cum = new Float64Array(v.length);
     for (let i = 0; i < v.length; i++) { this.xs[i] = v[i].x; this.ys[i] = v[i].y; if (i) this.cum[i] = this.cum[i - 1] + Math.hypot(v[i].x - v[i - 1].x, v[i].y - v[i - 1].y); }
     this.total = this.n ? this.cum[this.n - 1] : 0;
+    this.sps = new Float64Array(v.length); this.hasSp = v.some((q) => q.sp !== undefined);
+    for (let i = 0; i < v.length; i++) this.sps[i] = v[i].sp === undefined ? 0.5 : v[i].sp;
     // fill pressure
     const known = v.map((q, i) => (Number.isNaN(q.p) ? -1 : i)).filter((i) => i >= 0);
     this.hasP = known.length > 0;
@@ -172,6 +205,8 @@ class Stroke {
     const i = this.seg, d = this.cum[i + 1] - this.cum[i], f = d > 0 ? (s - this.cum[i]) / d : 0;
     return [this.xs[i] + (this.xs[i + 1] - this.xs[i]) * f, this.ys[i] + (this.ys[i + 1] - this.ys[i]) * f, this._p(i, f, s)];
   }
+  /** pen speed 0..1 at arclength s (derived from the spacing of the input points; 0.5 = uniform sampling). Call after at(s). */
+  speedAt(s) { if (this.n === 1) return this.sps[0]; const i = this.seg, j = Math.min(this.n - 1, i + 1), d = this.cum[j] - this.cum[i], f = d > 0 ? clamp((s - this.cum[i]) / d, 0, 1) : 0; return this.sps[i] + (this.sps[j] - this.sps[i]) * f; }
   _p(i, f, s) {
     if (this.hasP) return this.ps[i] + ((this.ps[Math.min(this.n - 1, i + 1)] - this.ps[i]) * f);
     if (this.prof) return this.prof(this.total > 0 ? s / this.total : 0.5);
@@ -191,4 +226,4 @@ class Stroke {
 }
 /** Reject absurd coordinates early (they would otherwise create billions of dabs). */
 function checkRange(pts) { for (const q of pts) { const x = Array.isArray(q) ? q[0] : q.x, y = Array.isArray(q) ? q[1] : q.y; if (!(Math.abs(x) <= COORD_LIMIT && Math.abs(y) <= COORD_LIMIT)) fail(`coordinate ${x},${y} is out of range (|v| <= ${COORD_LIMIT}); canvas max is 16384px`); } }
-module.exports = { checkRange, nums, parsePoints, parseSvgPath, catmull, profile, Stroke, arcPoints };
+module.exports = { annotateSpeed, smoothVerts, checkRange, nums, parsePoints, parseSvgPath, catmull, profile, Stroke, arcPoints };

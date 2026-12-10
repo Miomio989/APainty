@@ -2,7 +2,7 @@
 // Command-line tokenising and typed argument access with strict unknown-key detection.
 const { fail, suggest } = require('./util');
 const { parseColor } = require('./color');
-const nk = (k) => String(k).replace(/[-_]/g, '').toLowerCase();
+const nk = (k) => String(k).replace(/[-_.]/g, '').toLowerCase();
 
 /** Split a script into commands (newline or standalone ';' separated) of token arrays. Supports "..." '...' quoting and // comments. */
 function tokenizeScript(text) {
@@ -35,7 +35,7 @@ class Args {
     this.name = tokens[0];
     this.pos = []; this.kv = new Map(); this.used = new Set(); this.swatches = swatches || {};
     for (const t of tokens.slice(1)) {
-      const m = /^--?([A-Za-z][\w-]*)(?:=(.*))?$/s.exec(t) || /^([A-Za-z][\w-]*)=(.*)$/s.exec(t);
+      const m = /^--?([A-Za-z][\w.-]*)(?:=(.*))?$/s.exec(t) || /^([A-Za-z][\w.-]*)=(.*)$/s.exec(t);
       if (m && !/^-\d/.test(t)) this.kv.set(nk(m[1]), m[2] === undefined ? 'true' : m[2]);
       else this.pos.push(t);
     }
