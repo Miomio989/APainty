@@ -1,29 +1,35 @@
 {
   "name": "apainty",
-  "version": "0.3.0",
-  "description": "Agent-first CLI for digital painting: expression-driven digital brushes (controllers, gradient/image colour, shaders, patterns), Procreate-style retouch tools (liquify, clone, QuickShape, guides), layers, blend modes, masks, filters, PNG/JPG/PSD export. Zero dependencies.",
+  "version": "0.4.0",
+  "description": "Agent-first CLI for digital painting: ArtRage-style simulated traditional media (per-bristle oil, palette knife, impasto lighting, watercolour), Pixiv/anime toolkit (cel shading, coloured line art, procedural eyes), expression-driven digital brushes, Procreate-style retouch tools, layers, blend modes, masks, filters, PNG/JPG/PSD export. Zero dependencies.",
   "license": "MIT",
   "bin": {
     "apainty": "bin/apainty.js"
   },
   "main": "src/index.js",
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "examples": "node scripts/render-examples.js"
   },
   "engines": {
     "node": ">=18"
   },
   "keywords": [
     "agent",
+    "anime",
+    "artrage",
     "black-ink",
     "brush",
     "cli",
     "generative",
     "halftone",
+    "impasto",
     "liquify",
     "painting",
+    "pixiv",
     "procreate",
     "psd",
-    "raster"
+    "raster",
+    "watercolor"
   ]
 }
