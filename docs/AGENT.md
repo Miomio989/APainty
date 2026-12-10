@@ -3,7 +3,7 @@ Raster painting CLI for AI agents. State persists in a project dir between calls
 
 ## Basics
 - Coords: canvas px, origin top-left, x right, y down. Pressure 0..1. Colors: `#rgb #rrggbb #rrggbbaa name rgb() hsl() hsv() @swatch`.
-- Project dir: `-p DIR` or env APAINTY_PROJECT (default `./.apainty`). Create: `apainty new 1024x768 [bg=#fff|none] [name=] [dpi=]` -> layers `Background`(filled) + `Layer 1`(active, empty).
+- Project dir: `-p DIR` or env APAINTY_PROJECT (default `./.apainty`). Create: `apainty new 1024x768 [bg=#fff|none] [name=] [dpi=] [force=1 to overwrite an existing project]` -> layers `Background`(filled) + `Layer 1`(active, empty).
 - Run one command: `apainty stroke pts="10,10 90,40"`. Batch (FAST, preferred): `apainty run script.txt` | `apainty run - <<'EOF' ... EOF` | `apainty -c "cmd1 ; cmd2"`.
 - Script: one command per line or ` ; ` separated; `"quotes"` for values with spaces; `//` comments. Keys are case/-/_ insensitive: `jitter-angle`=`jitterangle`. Unknown keys/typos are errors with suggestions.
 - Flags (before command): `-k` keep going after error, `--atomic` roll back whole batch on error. Failed command leaves no partial change. Exit code 1 on error.

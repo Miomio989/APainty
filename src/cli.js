@@ -63,13 +63,17 @@ function helpText(topic) {
   const hit = secs.filter((s) => s.split('\n')[0].toLowerCase().includes(topic.toLowerCase()));
   return hit.length ? hit.join('\n') : `no help topic '${topic}'. topics: ${secs.slice(1).map((s) => s.split('\n')[0].replace('## ', '').split(' ')[0].toLowerCase()).join(', ')}`;
 }
+function guardOverwrite(dir, force) {
+  if (!force && fs.existsSync(path.join(dir, 'doc.json'))) fail(`a project already exists at ${dir}; refusing to overwrite (add force=1 to replace it, or use -p <other dir>)`);
+}
 function newDoc(dir, a) {
   const sz = a.pos[0] || '';
   let w, h; const m = /^(\d+)\s*[x,*]\s*(\d+)$/i.exec(sz);
   if (m) { w = +m[1]; h = +m[2]; } else { w = a.num('w'); h = a.num('h'); }
   if (!w || !h) fail('usage: apainty new 1024x768 [bg=#ffffff|none] [name=..] [dpi=72]');
-  const bg = a.str('bg', '#ffffff'), name = a.str('name', 'Untitled'), dpi = a.num('dpi', 72, 1, 2400);
+  const bg = a.str('bg', '#ffffff'), name = a.str('name', 'Untitled'), dpi = a.num('dpi', 72, 1, 2400), force = a.bool('force', false);
   a.finish();
+  guardOverwrite(dir, force);
   const d = Doc.create(dir, w, h, { name, dpi });
   if (bg !== 'none') {
     const { parseColor } = require('./color');
@@ -104,7 +108,8 @@ function main(argv) {
       return 0;
     }
     if (cmd === 'open') {
-      const f = rest[0]; if (!f) fail('usage: apainty open image.png');
+      const f = rest[0]; if (!f) fail('usage: apainty open image.png [force=1]');
+      guardOverwrite(dir, rest.includes('force=1'));
       const img = decodePNG(fs.readFileSync(f));
       const d = Doc.create(dir, img.width, img.height, { name: path.basename(f) });
       const L = d.addLayer({ name: path.basename(f) }); d.pixels(L.id).set(img.data); d.addLayer({ name: 'Layer 1' }); d.save();

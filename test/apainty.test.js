@@ -157,3 +157,11 @@ test('example script renders without errors', () => {
   const r = ap(dir, 'run', path.join(__dirname, '..', 'examples', 'sunset.apt'));
   assert.strictEqual(r.code, 0, r.err);
 });
+
+test('CLI: new refuses to overwrite an existing project without force=1', () => {
+  const dir = tmp();
+  assert.strictEqual(ap(dir, 'new', '20x20').code, 0);
+  const r = ap(dir, 'new', '30x30');
+  assert.strictEqual(r.code, 1); assert.match(r.err, /refusing to overwrite/);
+  assert.strictEqual(ap(dir, 'new', '30x30', 'force=1').code, 0);
+});
