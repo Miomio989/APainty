@@ -11,7 +11,7 @@ const { clamp, lerp, smoothstep, mulberry32, grainValue, fbm, hash2, clipRect, f
 const { mixPaint } = require('./color');
 const E = () => require('./engine');
 
-const LIGHT_DEFAULT = { angle: 135, elev: 45, depth: 1, gloss: 0.35 };
+const LIGHT_DEFAULT = { angle: 135, elev: 45, depth: 1, gloss: 0.28 };
 const lightSettings = (doc) => Object.assign({}, LIGHT_DEFAULT, (doc.settings && doc.settings.light) || {});
 
 /** Shared canvas grain (doc.settings.canvas) overrides the per-brush grain so every dry medium bites into the same canvas. */
@@ -41,36 +41,44 @@ function setup(ctx, b, items) {
   }
   let G = null;
   if (b.grain > 0 && b.mode === 'bristle') {
-    const gf = grainFn(ctx, b); G = new Float32Array(bw * bh);
-    for (let j = 0; j < bh; j++) for (let i = 0; i < bw; i++) G[j * bw + i] = gf(bx + i, by + j);
+    const gf = grainFn(ctx, b), sc = (ctx.grain && ctx.grain.scale) || b.grainscale; G = new Float32Array(bw * bh);
+    for (let j = 0; j < bh; j++) for (let i = 0; i < bw; i++) G[j * bw + i] = 0.5 * gf(bx + i, by + j) + 0.5 * grainValue('rough', bx + i, by + j, Math.max(1.5, sc * 1.6), (b.seed | 0) + 3); // weave + irregular tooth
   }
   return { W, H, bb, bx, by, bw, bh, Wf, T, Hh, G, P, rng: mulberry32(Math.floor(b.seed * 7919) + 13), useH: !!ctx.thick && b.thick > 0 };
 }
-/** Blend each touched height sample with its neighbourhood: individual bristle ridges merge into believable paint clumps. */
+/** Blend each height sample with its neighbourhood (and spread one pixel past the stroke edge): individual bristle ridges merge
+ *  into believable paint clumps and the paint edge gets a soft shoulder instead of a razor-sharp step. */
 function softenH(S, amount) {
-  const { bw, bh, Hh, T } = S, src = Float32Array.from(Hh);
+  const { bw, bh, Hh, T } = S, T2 = S.T2 || (S.T2 = Uint8Array.from(T)), prev = Uint8Array.from(T2);
   for (let j = 0; j < bh; j++) for (let i = 0; i < bw; i++) {
     const q = j * bw + i;
-    if (!T[q]) continue;
-    let s = 0, n = 0;
-    for (let y = Math.max(0, j - 1); y <= Math.min(bh - 1, j + 1); y++) for (let x = Math.max(0, i - 1); x <= Math.min(bw - 1, i + 1); x++) { s += src[y * bw + x]; n++; }
-    Hh[q] = src[q] * (1 - amount) + (s / n) * amount;
+    if (prev[q]) continue;
+    if ((i > 0 && prev[q - 1]) || (i < bw - 1 && prev[q + 1]) || (j > 0 && prev[q - bw]) || (j < bh - 1 && prev[q + bw])) T2[q] = 1;
+  }
+  const src = Float32Array.from(Hh);
+  for (let j = 0; j < bh; j++) for (let i = 0; i < bw; i++) {
+    const q = j * bw + i;
+    if (!T2[q]) continue;
+    let sum = 0, n = 0;
+    for (let y = Math.max(0, j - 1); y <= Math.min(bh - 1, j + 1); y++) for (let x = Math.max(0, i - 1); x <= Math.min(bw - 1, i + 1); x++) { sum += src[y * bw + x]; n++; }
+    Hh[q] = src[q] * (1 - amount) + (sum / n) * amount;
   }
 }
 function commit(ctx, S) {
   const { W, bx, by, bw, bh, Wf, T, Hh, bb } = S, sel = ctx.sel;
-  if (S.useH) softenH(S, S.soften == null ? 0.6 : S.soften);
-  const dc = new Uint8ClampedArray(ctx.data.buffer, ctx.data.byteOffset, ctx.data.length);
+  if (S.useH) { const am = S.soften == null ? 0.6 : S.soften; softenH(S, am); softenH(S, am); }
+  const dc = new Uint8ClampedArray(ctx.data.buffer, ctx.data.byteOffset, ctx.data.length), T2 = S.T2 || T;
   ctx.beforeWrite(bb);
   const hd = S.useH ? ctx.thick.write(bb) : null;
   for (let j = 0; j < bh; j++) for (let i = 0; i < bw; i++) {
-    const q0 = j * bw + i;
-    if (!T[q0]) continue;
+    const q0 = j * bw + i, tc = T[q0], th = T2[q0];
+    if (!tc && !th) continue;
     const gi = (by + j) * W + bx + i, o = gi * 4, q = q0 * 4, m = sel ? sel[gi] / 255 : 1;
     if (m <= 0) continue;
+    if (hd && th) hd[gi] = Math.round(clamp(hd[gi] + (Hh[q0] * 255 - hd[gi]) * m, 0, 255));
+    if (!tc) continue;
     const oa = dc[o + 3] / 255, or = dc[o] * oa, og = dc[o + 1] * oa, ob = dc[o + 2] * oa;
     const fa = oa + (Wf[q + 3] - oa) * m, fr = or + (Wf[q] - or) * m, fg = og + (Wf[q + 1] - og) * m, fb = ob + (Wf[q + 2] - ob) * m;
-    if (hd) hd[gi] = Math.round(clamp(hd[gi] + (Hh[q0] * 255 - hd[gi]) * m, 0, 255));
     if (ctx.alphaLock) { if (oa === 0 || fa <= 0.001) continue; dc[o] = fr / fa; dc[o + 1] = fg / fa; dc[o + 2] = fb / fa; continue; }
     if (fa <= 0.0005) { dc[o + 3] = 0; continue; }
     dc[o] = fr / fa; dc[o + 1] = fg / fa; dc[o + 2] = fb / fa; dc[o + 3] = fa * 255;
@@ -96,20 +104,21 @@ function paintBristle(ctx, b, items, color) {
   const N = Math.round(clamp(b.bristles, 1, 300)), flat = b.tip === 'hair' || b.tip === 'square', L = layout(N, flat, b.seed);
   const base = [color.r, color.g, color.b], tmp = [0, 0, 0], mixed = [0, 0, 0];
   const cr = new Float32Array(N), cg = new Float32Array(N), cb = new Float32Array(N), ld = new Float32Array(N);
-  const toneAmt = b.tone * 90, gs = b.grain, thin = b.thin, load0 = b.load;
+  const toneAmt = b.tone * 45, gs = b.grain, thin = b.thin, load0 = b.load;
   const thickAmt = S.useH ? b.thick * (1 - thin) * 0.3 : 0;
   let dabs = 0;
   for (const it of items) {
     for (let k = 0; k < N; k++) { cr[k] = base[0]; cg[k] = base[1]; cb[k] = base[2]; ld[k] = load0 * (0.88 + 0.12 * L.tn[(k * 7) % N]); }
-    let prev = null;
+    let prev = null, trav = 0;
     dabs += E().walk(b, it, rng, P, (d) => {
-      const ds = prev ? Math.hypot(d.x - prev.x, d.y - prev.y) : 0; prev = d;
+      const ds = prev ? Math.hypot(d.x - prev.x, d.y - prev.y) : 0; prev = d; trav += ds;
       const ca = Math.cos(d.ang), sa = Math.sin(d.ang), rad = d.rad, rn = flat ? 1 : d.rnd;
       let rb = N === 1 ? rad : Math.max(0.6, flat ? (rad * 2.5) / N : rad * Math.sqrt(1 / N) * 1.18);
       rb *= 1 + 0.8 * thin;
       const soft = Math.max(1, rb * (1 - d.hard)), ir = Math.ceil(rb + 1);
       for (let k = 0; k < N; k++) {
-        const ox = L.ux[k] * rad, oy = L.uy[k] * rad * rn;
+        const wv = Math.sin(trav * 0.045 + k * 2.3) * 0.5 + Math.sin(trav * 0.017 + k * 5.1) * 0.5; // bristles drift sideways a little: streaks are not ruler-straight
+        const ox = L.ux[k] * rad, oy = L.uy[k] * rad * rn + wv * rad * 0.07;
         const px = d.x + ox * ca - oy * sa, py = d.y + ox * sa + oy * ca;
         const cx = Math.floor(px) - bx, cy = Math.floor(py) - by;
         if (cx < -ir || cy < -ir || cx >= bw + ir || cy >= bh + ir) continue;
@@ -175,44 +184,67 @@ function paintKnife(ctx, b, items, color) {
   if (!S) return { bbox: null, dabs: 0 };
   const { bx, by, bw, bh, Wf, T, Hh, P, rng } = S, eng = E();
   const D = { cx: 0, cy: 0, rad: 1, cos: 1, sin: 0, rnd: b.roundness, shape: 1, sides: 4, inner: 0.45, tex: null, hard: b.hardness, aa: !!b.aa };
-  const useH = !!ctx.thick, base = [color.r, color.g, color.b], seedK = b.seed | 0;
   S.useH = !!ctx.thick && (b.thick > 0 || ctx.thick.read() !== null); S.soften = 0.35;
-  const rate = (1 - b.length) * (0.3 + 0.7 * b.pickup), tmp = [0, 0, 0];
+  const useH = S.useH, base = [color.r, color.g, color.b], seedK = b.seed | 0;
+  const rate = (1 - b.length) * (0.3 + 0.7 * b.pickup), tmp = [0, 0, 0], loc = [0, 0, 0];
+  const MAXC = 96, sw = new Float32Array(MAXC), sr = new Float32Array(MAXC), sg = new Float32Array(MAXC), sb = new Float32Array(MAXC), sa = new Float32Array(MAXC), sh = new Float32Array(MAXC);
   let dabs = 0;
   for (const it of items) {
-    let c4 = b.load > 0 ? [base[0] * b.load, base[1] * b.load, base[2] * b.load, b.load] : null, hc = b.load > 0 ? b.thick * 0.6 : 0;
+    // the blade is a row of columns; every column carries its own paint (premultiplied colour + amount) and thickness,
+    // so colours drag out in parallel streaks instead of averaging into one slab
+    let N = 0, car = null, hc = null;
     dabs += eng.walk(b, it, rng, P, (d) => {
       D.cx = d.x; D.cy = d.y; D.rad = d.rad; D.cos = Math.cos(d.ang); D.sin = Math.sin(d.ang); D.rnd = d.rnd; D.hard = d.hard;
-      let sw = 0, sr = 0, sg = 0, sb = 0, sa = 0, sh = 0;
-      eng.dabPixels(D, bx, by, bw, bh, (i, a) => { const q = i * 4; sw += a; sr += a * Wf[q]; sg += a * Wf[q + 1]; sb += a * Wf[q + 2]; sa += a * Wf[q + 3]; sh += a * Hh[i]; });
-      if (sw <= 0) return;
-      const mr = sr / sw, mg = sg / sw, mb = sb / sw, ma = sa / sw, mh = sh / sw;
-      if (!c4) { if (ma < 0.02) return; c4 = [mr, mg, mb, ma]; hc = mh; }
-      const strength = d.alpha * b.smudge * b.opacity;
-      // paint quantity on the blade (c4 alpha) -> opaque smear that thins out as the blade runs dry
-      const ca0 = c4[3], ad = Math.min(1, ca0 * 2.2), kd = ca0 > 0 ? ad / ca0 : 0, dep = [c4[0] * kd, c4[1] * kd, c4[2] * kd, ad];
+      const n = clamp(Math.round(d.rad), 3, MAXC);
+      if (n !== N) { // (re)allocate when the blade width changes, keeping what is carried
+        const nc = new Float32Array(n * 4), nh = new Float32Array(n);
+        for (let k = 0; k < n; k++) {
+          if (car) { const j = Math.min(N - 1, Math.floor(((k + 0.5) / n) * N)); for (let c = 0; c < 4; c++) nc[k * 4 + c] = car[j * 4 + c]; nh[k] = hc[j]; }
+          else if (b.load > 0) { nc[k * 4] = base[0] * b.load; nc[k * 4 + 1] = base[1] * b.load; nc[k * 4 + 2] = base[2] * b.load; nc[k * 4 + 3] = b.load; nh[k] = b.thick * 0.6; }
+        }
+        car = nc; hc = nh; N = n;
+      }
+      sw.fill(0, 0, N); sr.fill(0, 0, N); sg.fill(0, 0, N); sb.fill(0, 0, N); sa.fill(0, 0, N); sh.fill(0, 0, N);
       eng.dabPixels(D, bx, by, bw, bh, (i, a, tone, x, y, u) => {
-        let s = a * strength;
+        const k = clamp(Math.floor((u * 0.5 + 0.5) * N), 0, N - 1), q = i * 4;
+        sw[k] += a; sr[k] += a * Wf[q]; sg[k] += a * Wf[q + 1]; sb[k] += a * Wf[q + 2]; sa[k] += a * Wf[q + 3]; sh[k] += a * Hh[i];
+      });
+      for (let k = 0; k < N; k++) { // an empty blade column adopts the paint under it
+        if (sw[k] <= 0 || car[k * 4 + 3] >= 0.02 || sa[k] / sw[k] < 0.02) continue;
+        car[k * 4] = sr[k] / sw[k]; car[k * 4 + 1] = sg[k] / sw[k]; car[k * 4 + 2] = sb[k] / sw[k]; car[k * 4 + 3] = sa[k] / sw[k]; hc[k] = sh[k] / sw[k];
+      }
+      const strength = d.alpha * b.smudge * b.opacity;
+      eng.dabPixels(D, bx, by, bw, bh, (i, a, tone, x, y, u) => {
+        const k = clamp(Math.floor((u * 0.5 + 0.5) * N), 0, N - 1), ca = car[k * 4 + 3];
+        if (ca <= 0.01) return;
+        let s = a * strength * (0.82 + 0.36 * hash2(Math.floor((u * d.rad) / 1.3), 7, seedK)); // fine streaks fixed in the blade
         if (s <= 0.0005) return;
-        s *= 0.8 + 0.4 * hash2(Math.floor((u * d.rad) / 1.3), 7, seedK); // streaks fixed in the blade: long fine lines along the stroke
-        const q = i * 4, k = 1 - s;
-        Wf[q] = Wf[q] * k + dep[0] * s; Wf[q + 1] = Wf[q + 1] * k + dep[1] * s; Wf[q + 2] = Wf[q + 2] * k + dep[2] * s; Wf[q + 3] = Wf[q + 3] * k + dep[3] * s;
+        const ad = Math.min(1, ca * 2.2), kd = ad / ca, q = i * 4, kk = 1 - s;
+        Wf[q] = Wf[q] * kk + car[k * 4] * kd * s; Wf[q + 1] = Wf[q + 1] * kk + car[k * 4 + 1] * kd * s; Wf[q + 2] = Wf[q + 2] * kk + car[k * 4 + 2] * kd * s; Wf[q + 3] = Wf[q + 3] * kk + ad * s;
         if (useH) {
-          Hh[i] += (hc - Hh[i]) * Math.min(1, s * b.flat * 1.4);
-          const au = Math.abs(u); if (au > 0.8 && c4[3] > 0.1) Hh[i] = Math.min(1, Hh[i] + s * (b.thick + 0.1) * 0.5 * ((au - 0.8) / 0.2)); // paint squeezed out at the blade's sides
+          Hh[i] += (hc[k] - Hh[i]) * Math.min(1, s * b.flat * 1.4);
+          const au = Math.abs(u); if (au > 0.8 && ca > 0.1) Hh[i] = Math.min(1, Hh[i] + s * (b.thick + 0.1) * 0.5 * ((au - 0.8) / 0.2)); // paint squeezed out at the blade's sides
         }
         T[i] = 1;
       });
-      // the blade keeps most of its load and slowly takes on what it passes over (colours mix like pigment)
-      if (rate > 0 && ma > 0.01) {
-        const ca = c4[3];
-        if (ca > 0.01) {
-          const w = Math.min(1, (rate * ma) / (ma + ca * 0.5) * 1.6), m = mixPaint([c4[0] / ca, c4[1] / ca, c4[2] / ca], [mr / ma, mg / ma, mb / ma], w, tmp);
-          const na = lerp(ca, ma, rate);
-          c4[0] = m[0] * na; c4[1] = m[1] * na; c4[2] = m[2] * na; c4[3] = na;
-        } else { c4[0] = mr; c4[1] = mg; c4[2] = mb; c4[3] = ma; }
-      } else if (rate > 0) { c4[3] *= 1 - rate * 0.5; c4[0] *= 1 - rate * 0.5; c4[1] *= 1 - rate * 0.5; c4[2] *= 1 - rate * 0.5; }
-      hc = lerp(hc, mh, rate);
+      // every column keeps most of its load and slowly takes on what it passes over (colours mix like pigment)
+      for (let k = 0; k < N; k++) {
+        if (sw[k] <= 0) continue;
+        const ma = sa[k] / sw[k], ca = car[k * 4 + 3], o = k * 4;
+        if (rate > 0 && ma > 0.01) {
+          if (ca > 0.01) {
+            const w = Math.min(1, ((rate * ma) / (ma + ca * 0.5)) * 1.6);
+            loc[0] = sr[k] / sa[k]; loc[1] = sg[k] / sa[k]; loc[2] = sb[k] / sa[k];
+            const m = mixPaint([car[o] / ca, car[o + 1] / ca, car[o + 2] / ca], loc, w, tmp), na = lerp(ca, ma, rate);
+            car[o] = m[0] * na; car[o + 1] = m[1] * na; car[o + 2] = m[2] * na; car[o + 3] = na;
+          } else { car[o] = sr[k] / sw[k]; car[o + 1] = sg[k] / sw[k]; car[o + 2] = sb[k] / sw[k]; car[o + 3] = ma; }
+        } else if (rate > 0) { const f = 1 - rate * 0.5; car[o] *= f; car[o + 1] *= f; car[o + 2] *= f; car[o + 3] *= f; }
+        hc[k] = lerp(hc[k], sh[k] / sw[k], rate);
+      }
+      if (N > 3) { // a blade is rigid and the paint is viscous: neighbouring columns exchange a little
+        const prev = Float32Array.from(car);
+        for (let k = 1; k < N - 1; k++) for (let c = 0; c < 4; c++) car[k * 4 + c] = prev[k * 4 + c] * 0.76 + (prev[(k - 1) * 4 + c] + prev[(k + 1) * 4 + c]) * 0.12;
+      }
     });
   }
   commit(ctx, S);
@@ -281,7 +313,7 @@ function relight(doc, l, res, rect) {
     const nx = -gx * inv, ny = -gy * inv, nz = inv;
     const sh = clamp((nx * Lx + ny * Ly + nz * Lz) / Lz - 1, -1, 1);
     let r = src[so], g = src[so + 1], bl = src[so + 2];
-    if (sh >= 0) { const f = Math.min(1, sh * 0.9); r += (255 - r) * f; g += (255 - g) * f; bl += (255 - bl) * f; } else { const f = 1 + sh * 0.85; r *= f; g *= f; bl *= f; }
+    if (sh >= 0) { const f = Math.min(1, sh * 0.75); r += (255 - r) * f; g += (255 - g) * f; bl += (255 - bl) * f; } else { const f = 1 + sh * 0.7; r *= f; g *= f; bl *= f; }
     const nh = nx * hx + ny * hy + nz * hz;
     if (nh > 0 && ls.gloss > 0) {
       const hp = hr ? hr.data[(ry + j) * W + rx + i] / 255 : 0;

@@ -1,0 +1,116 @@
+// APainty 0.4 showcase: anime / Pixiv illustration workflow. 800x1000:
+//   apainty new 800x1000 bg=#f7e9f4 && apainty run examples/anime.apt
+// Shows: flats on separate layers, celshade (offset-silhouette cel shadows, colour-shifted), cast shadow of the bangs,
+// the procedural `eye`, blush airbrush, hair strand / G-pen line art with the iri-nuki pressure profile,
+// `lineart colorize` (coloured line art), rim light, sparkle glints and an overlay colour grade.
+bg #f7e9f4
+// --- background: pastel gradient + bokeh ---
+layer select Background
+gradient type=linear from=0,0 to=0,1000 stops="#c9b8f2 #f5d3ea:0.55 #ffe9d6"
+layer new name=Bokeh blend=screen
+brush soft color=#ffffff opacity=0.4
+brush size=150
+dot 120,170
+brush size=90
+dot 690,120
+brush size=210
+dot 700,520
+brush size=70
+dot 90,560
+brush size=120
+dot 640,800
+brush size=60
+dot 180,760
+
+// --- flats ---
+layer new name=BackHair
+color #4a3b92
+shape d="M 225 400 C 195 230 300 140 400 140 C 520 140 610 240 575 420 C 592 560 606 700 562 850 C 500 880 300 880 238 850 C 196 700 212 540 225 400 Z"
+layer new name=Body
+color #2c3a6b
+shape d="M 130 1000 L 160 830 C 190 750 300 715 358 700 L 442 700 C 500 715 610 750 640 830 L 670 1000 Z"
+color #f7f3f8
+polygon pts="352,698 448,698 400,800"
+polygon pts="352,698 300,730 360,812 400,800"
+polygon pts="448,698 500,730 440,812 400,800"
+color #d8344f
+polygon pts="385,800 415,800 424,846 400,832 376,846"
+layer new name=Skin
+color #fbdccb
+polygon pts="360,570 440,570 452,712 348,712"
+shape d="M 255 380 C 255 270 330 215 400 215 C 480 215 545 270 545 380 C 545 470 500 560 430 600 Q 400 615 370 600 C 300 560 255 470 255 380 Z"
+celshade layer=Skin dir=125 dist=20 steps=2 mode=color toward=8 shift=0.15 dark=0.1 sat=0.02 name="Skin shade"
+// cast shadow of the bangs on the forehead (same silhouette, pushed down, multiplied, clipped to the skin)
+layer new name=BangShadow blend=multiply clip=1 opacity=0.85
+color #e6a3ab
+shape d="M 255 360 C 250 250 330 200 400 200 C 470 200 550 250 545 360 C 520 300 470 275 430 280 C 400 330 360 330 330 290 C 300 300 270 320 255 360 Z"
+move 0 30
+
+// --- eyes, blush ---
+layer new name=Eyes
+eye 338,448 w=112 side=l tilt=7 color=#e9a23b
+eye 462,448 w=112 side=r tilt=7 color=#e9a23b
+layer new name=Blush blend=multiply opacity=0.65
+brush blush color=#ff8fa6 size=70
+stroke pts="282,498 322,504"
+stroke pts="478,504 518,498"
+
+// --- hair in front ---
+layer new name=Bangs
+color #5a47a8
+shape d="M 255 360 C 250 250 330 200 400 200 C 470 200 550 250 545 360 C 520 300 470 275 430 280 C 400 330 360 330 330 290 C 300 300 270 320 255 360 Z"
+shape d="M 255 360 C 238 450 246 560 268 650 C 292 560 288 470 306 400 Z"
+shape d="M 545 360 C 562 450 554 560 532 650 C 508 560 512 470 494 400 Z"
+celshade layer=Bangs dir=105 dist=28 steps=2 mode=color toward=275 shift=0.3 dark=0.2 sat=0.15 wobble=5 wscale=30 name="Bangs shade"
+rimlight layer=Bangs dir=50 dist=7 mode=color
+// hair shine ("angel ring") and strands, clipped to the bangs
+layer new name=Shine blend=screen clip=1 opacity=0.9
+brush hardair color=#b9a6ff size=30 opacity=0.8
+stroke pts="300,280 350,256 420,254 490,278"
+brush hairstrand color=#cdbdff size=30 opacity=0.9
+stroke pts="320,212 306,250 288,296"
+stroke pts="390,205 380,240 362,282"
+stroke pts="470,214 482,250 496,296"
+layer select BackHair
+celshade layer=BackHair dir=125 dist=34 steps=2 mode=color toward=270 shift=0.3 dark=0.22 wobble=6 wscale=36 name="Back hair shade"
+layer select Body
+celshade layer=Body dir=125 dist=26 steps=1 mode=color toward=240 shift=0.2 dark=0.25 name="Uniform shade"
+
+// --- line art (G-pen, iri-nuki) on top, then colour it from the fills ---
+layer select Shine
+layer new name=Lineart
+brush gpen color=#2a1a2c size=5
+stroke p=nuki pts="262,420 270,478 300,540 346,588 380,608"
+stroke p=nuki pts="538,420 530,478 500,540 454,588 420,608"
+stroke p=nuki pts="376,612 400,618 424,612"
+stroke p=nuki pts="228,400 212,520 222,650 242,830"
+stroke p=nuki pts="572,400 588,520 578,650 558,830"
+stroke p=nuki pts="352,700 360,812 400,800"
+stroke p=nuki pts="448,700 440,812 400,800"
+brush maru color=#2a1a2c size=2.6
+stroke p=nuki pts="398,506 404,514 412,508"
+stroke p=nuki pts="378,550 400,557 422,550"
+brush maru color=#3b2a55 size=3
+stroke p=nuki pts="288,394 330,380 374,388"
+stroke p=nuki pts="426,388 470,380 512,394"
+brush gpen size=4 color=#2a1a2c
+stroke p=nuki pts="400,203 394,248 372,296"
+stroke p=nuki pts="318,214 304,252 290,296"
+stroke p=nuki pts="476,216 484,252 500,296"
+lineart colorize dark=0.6 sat=0.35
+
+// --- finish: glow, sparkles, colour grade ---
+layer new name=Glow blend=linear-dodge opacity=0.7
+brush glint color=#ffe9c9
+brush size=34
+dot 176,300
+brush size=22
+dot 640,262
+brush size=40
+dot 610,520
+brush size=18
+dot 205,640
+brush size=26
+dot 560,150
+layer new name=Grade blend=overlay opacity=0.4
+gradient type=linear from=0,0 to=800,1000 stops="#ffd0a0 #7080ff"

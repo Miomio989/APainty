@@ -1015,5 +1015,6 @@ const COMMANDS = {
   redo: { fn: (S) => { const n = S.a.pos[0] ? Number(S.a.pos[0]) : 1; S.a.finish(); const r = S.doc.redo(n); return r.length ? `redid ${r.length}: ${r.join(' | ')}` : 'nothing to redo'; }, raw: true },
 };
 Object.assign(COMMANDS, require('./media').build({ parseLayerList })); // light, texture (ArtRage-style lighting + canvas)
+Object.assign(COMMANDS, require('./anime').build({ target, commitRegion, parseLayerList })); // celshade, rimlight, lineart, eye, animesetup (Pixiv-style toolkit)
 const ALIASES = { gen: 'generate', colordrop: 'fill', quick: 'quickshape', guides: 'guide', signals: 'signal', ctl: 'signal', deselect: ['select', 'none'], eraser: null, polyline: 'poly', circle: 'ellipse', pen: 'stroke', paint: 'stroke', bucket: 'fill', layers: ['layer', 'list'], size: null };
 module.exports = { COMMANDS, ALIASES, infoText, selBounds };

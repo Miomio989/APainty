@@ -1,0 +1,133 @@
+// APainty 0.4 showcase: ArtRage-style traditional media. 1000x680:
+//   apainty new 1000x680 bg=#e8dfcc && apainty run examples/traditional.apt
+// Shows: shared canvas grain + impasto lighting (texture/light), per-bristle oil (artoil/artflat/artroller/artdry),
+// palette knife drags (artknife/artknifeload), thinners smearing, wet-on-wet colour mixing, watercolour glaze (artwash).
+texture canvas scale=2.4 depth=0.45 seed=4
+light angle=135 elev=44 depth=1.1 gloss=0.35
+
+// --- sky: broad roller bands blended wet-on-wet with thinners ---
+layer new name=Sky
+light on
+brush artroller size=120
+color #27508f
+stroke pts="-20,20 250,28 520,14 800,26 1020,20"
+color #3f6fb0
+stroke pts="-20,90 250,98 520,84 800,96 1020,90"
+color #7fa5cf
+stroke pts="-20,160 250,166 520,154 800,164 1020,158"
+color #c5d3dd
+stroke pts="-20,225 250,230 520,222 800,228 1020,224"
+color #f3d3a6
+stroke pts="-20,282 250,286 520,278 800,284 1020,280"
+color #f6b987
+stroke pts="-20,335 250,338 520,332 800,336 1020,334"
+brush artthin size=70
+stroke pts="0,125 250,138 500,126 760,140 1000,126"
+stroke pts="0,195 250,205 500,192 760,206 1000,196"
+stroke pts="0,255 250,262 500,252 760,264 1000,254"
+brush soft size=420 color=#fff0c0 opacity=0.5
+dot 640,330
+// loose clouds in thick white with the dry brush
+brush artdry size=44 color=#fbf4ea
+stroke pts="80,120 220,104 380,118"
+stroke pts="520,70 680,56 860,72"
+stroke pts="300,200 440,190 560,200"
+
+// --- distant hills ---
+layer new name=Hills
+light on
+color #8397b8
+shape d="M0 360 C 120 310 220 330 330 345 C 450 300 560 280 680 330 C 800 300 900 320 1000 345 L1000 430 L0 430 Z"
+brush artflat size=46 color=#7389ae
+stroke pts="0,378 400,370 1000,380"
+brush artflat size=18 color=#b6c1d6
+stroke pts="40,338 220,326 330,346"
+stroke pts="440,306 560,288 680,332"
+stroke pts="780,316 900,324 990,346"
+
+// --- lake: flat oil strokes, then knife drags the sunset reflection downwards ---
+layer new name=Water
+light on
+brush artflat size=42
+color #e7b58b
+stroke pts="0,438 500,432 1000,440"
+color #d79c86
+stroke pts="0,468 500,462 1000,470"
+color #8aa3b3
+stroke pts="0,500 500,494 1000,502"
+color #5f8aa5
+stroke pts="0,534 500,530 1000,536"
+color #46718f
+stroke pts="0,570 500,566 1000,572"
+color #34586f
+stroke pts="0,606 500,602 1000,608"
+color #2a4659
+stroke pts="0,644 500,640 1000,646"
+brush artknifeload size=44 color=#f8cf96 smudge=0.7 opacity=0.85
+stroke pts="640,440 640,520 638,590"
+brush artknife size=70 smudge=0.5 opacity=0.7 length=0.9
+stroke pts="520,470 526,520 522,560"
+stroke pts="760,470 754,520 758,560"
+brush artdry size=22 color=#fbe6bd
+stroke pts="590,470 690,468"
+stroke pts="570,500 710,502"
+stroke pts="600,536 680,534"
+brush artdry size=18 color=#2a4659
+stroke pts="150,520 330,514"
+stroke pts="780,560 960,556"
+
+// --- foreground bank in dark greens and ochre ---
+layer new name=Land
+light on
+color #3a4a2a
+shape d="M0 560 C 150 520 300 560 420 600 C 520 640 600 680 600 680 L0 680 Z"
+brush artdry size=34 color=#2f3d22
+stroke pts="30,690 44,630 52,566"
+stroke pts="150,690 160,628 170,582"
+stroke pts="260,690 280,640 300,604"
+brush artdry size=30 color=#5f7a35
+stroke pts="70,690 84,628 94,574"
+stroke pts="200,690 214,640 230,596"
+stroke pts="330,690 354,652 380,626"
+brush artdry size=26 color=#86954a
+stroke pts="110,690 124,640 138,590"
+stroke pts="240,690 262,650 280,614"
+stroke pts="400,690 424,662 450,646"
+brush artdry size=22 color=#c0a24a
+stroke pts="95,690 108,650 120,610"
+stroke pts="285,690 306,660 326,632"
+stroke pts="445,690 470,668 490,654"
+brush artoil size=22 color=#e7c25a
+stroke pts="30,615 42,600 54,592"
+stroke pts="170,600 184,588 198,582"
+
+// --- tree: knife-laid trunk, flat-brush branches, oil foliage lit from the left ---
+layer new name=Tree
+light on
+brush artknifeload size=34 color=#3b2a22
+stroke pts="820,250 826,360 832,470 838,560"
+brush artflat size=14 color=#3b2a22
+stroke pts="825,330 780,292 742,272"
+stroke pts="828,300 880,262 930,246"
+stroke pts="830,384 900,352 952,346"
+stroke pts="826,402 770,382 728,386"
+brush artoil size=64 color=#4c6428
+stroke pts="720,260 770,238 820,252 870,226 920,246 962,232"
+stroke pts="740,320 790,300 840,314 890,296 940,312"
+stroke pts="750,380 800,362 850,376 910,360 950,372"
+brush artoil size=44 color=#7a8f35
+stroke pts="724,246 768,226 812,240 856,216"
+stroke pts="744,308 786,290 826,300"
+stroke pts="756,366 796,350 836,360"
+brush artoil size=26 color=#d1b455
+stroke pts="728,236 760,222 790,228"
+stroke pts="748,298 776,286 800,292"
+stroke pts="760,356 786,346 808,350"
+
+// --- warm watercolour glaze over everything (multiplies, granulates in the canvas weave) ---
+layer new name=Glaze blend=multiply opacity=0.55
+brush artwash color=#f6c28f
+stroke pts="-20,330 250,320 520,336 800,322 1020,330"
+stroke pts="-20,420 250,430 520,414 800,428 1020,420"
+brush artwash color=#b5c4e8 size=140
+stroke pts="-20,60 250,70 520,54 800,68 1020,60"
