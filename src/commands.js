@@ -8,6 +8,8 @@ const { MODES, compositeLayer } = require('./blend');
 const B = require('./brushes');
 const P = require('./path');
 const E = require('./engine');
+const T = require('./tools');
+const FXB = require('./fxbrush');
 const R = require('./raster');
 const { flatten, renderView, overBg, renderChildren } = require('./render');
 const { encodePNG } = require('./png');
@@ -109,7 +111,14 @@ function buildItems(S, b, mode) {
     const src = ptsS !== undefined ? ptsS : a.pos.join(' ');
     if (!src) fail(`${a.name}: give points, e.g. ${a.name} pts="10,10 60,40 120,20"  (x,y[,pressure] ...)`);
     let v = P.parsePoints(src);
-    if (closed && v.length > 1) v = v.concat([{ x: v[0].x, y: v[0].y, p: v[0].p }]);
+    const assistOn = a.bool('assist', true), kind = mode === 'quickshape' ? a.str('kind', 'auto') : undefined;
+    if (mode === 'quickshape') {
+      const r = T.recognize(v, kind, a.has('close') ? closed : undefined);
+      S.qs = r.info; v = r.pts.map((q) => ({ x: q.x, y: q.y, p: NaN }));
+    } else {
+      if (closed && v.length > 1) v = v.concat([{ x: v[0].x, y: v[0].y, p: v[0].p }]);
+      if (assistOn && S.doc.settings.guide) v = T.assistSnap(v, S.doc.settings.guide);
+    }
     P.annotateSpeed(v);
     if (curve && v.length >= 3) v = P.catmull(v);
     if (b.smooth > 0) v = P.smoothVerts(curve ? v : densify(v), smoothSigma(b));
@@ -125,7 +134,7 @@ function strokeCmd(S, mode) {
   const t = target(S);
   a.finish();
   const res = runStrokes(S, t, b, items, color);
-  return `${a.name} L${t.l.id}${t.maskMode ? '(mask)' : ''} brush=${b.name} bbox=${rectStr(res.bbox)} dabs=${res.dabs}${t.hidden ? ' WARN: layer hidden' : ''}`;
+  return `${a.name} L${t.l.id}${t.maskMode ? '(mask)' : ''} brush=${b.name} bbox=${rectStr(res.bbox)} dabs=${res.dabs}${S.qs ? ' [' + S.qs + ']' : ''}${t.hidden ? ' WARN: layer hidden' : ''}`;
 }
 function dotCmd(S) {
   const { doc, a } = S;
@@ -189,6 +198,118 @@ function signalCmd(S) {
   }
   a.finish();
   return 'signals: ' + Object.keys(sig).map((n) => `${n}=${sig[n]}`).join('; ');
+}
+function guideCmd(S) {
+  const { doc, a } = S, sub = (a.pos[0] || '').toLowerCase(), cur = doc.settings.guide;
+  if (!sub || sub === 'info') { a.finish(); return cur ? `guide ${cur.kind}${cur.size ? ' size=' + cur.size : ''}${cur.vps ? ' vp=' + cur.vps.map((v) => v.join(',')).join(' ') : ''} assist=${cur.assist ? 'on' : 'off'}  (view guide=1 shows it)` : 'no guide (guide grid|iso|persp|off)'; }
+  if (sub === 'off') { a.finish(); doc.settings.guide = null; return 'guide off'; }
+  if (sub === 'assist') { const on = !/^(off|0|no|false)$/i.test(a.pos[1] || 'on'); a.finish(); if (!cur) fail('no guide to assist (guide grid|iso|persp first)'); cur.assist = on; return `assisted drawing ${on ? 'on' : 'off'}`; }
+  if (!T.GUIDES.includes(sub)) fail('guide grid [size=64 angle=0] | iso [size=64] | persp vp="x,y [x,y x,y]" | assist on|off | off   (add assist=1 to snap straight-ish strokes to it)');
+  const g = { kind: sub, size: a.num('size', 64, 2, 4096), angle: a.num('angle', 0), assist: a.bool('assist', false), rays: Math.round(a.num('rays', 24, 4, 180)) };
+  if (sub === 'persp') { const v = a.str('vp'); if (!v) fail('guide persp needs vp="x,y" (1 point), "x,y x,y" (2) or three'); g.vps = v.split(/\s+/).filter(Boolean).map((t) => t.split(',').map(Number)); if (g.vps.some((q) => q.length !== 2 || q.some((n) => !Number.isFinite(n))) || g.vps.length > 3) fail('vp="x,y x,y x,y" (up to 3 vanishing points)'); }
+  a.finish(); doc.settings.guide = g;
+  return `guide ${g.kind} set${g.assist ? ' (assisted drawing on)' : ''}; guide assist on|off toggles snapping, view guide=1 shows it`;
+}
+function harmonyCmd(S) {
+  const { doc, a } = S, base = a.color('base', a.pos[0] || doc.tool.color || '#c0392b'), scheme = a.str('scheme', a.pos[1] || 'complementary'), n = a.num('n', 5, 2, 12), save = a.str('save');
+  a.finish();
+  const cols = T.harmony(base, scheme, Math.round(n));
+  if (save) { if (!/^[A-Za-z][A-Za-z0-9]*$/.test(save)) fail('save= prefix: letters/digits'); cols.forEach((c, i) => { doc.swatches[save + (i + 1)] = c; }); }
+  return `${scheme}: ${cols.join(' ')}${save ? `  saved as @${save}1..@${save}${cols.length}` : ''}`;
+}
+function histogramCmd(S) {
+  const { doc, a } = S, W = doc.width, H = doc.height, sample = a.str('sample', 'all'), bins = Math.round(a.num('bins', 12, 4, 32)), rect = a.list('rect', 4) || [0, 0, W, H];
+  a.finish();
+  const cr = clipRect(rect, W, H); if (!cr) fail('histogram rect outside canvas');
+  const src = sampleSource(S, sample === 'all' ? 'all' : sample, doc), hist = new Array(bins).fill(0), lums = [];
+  let n = 0, sr = 0, sg = 0, sb = 0, ss = 0, lo = 0, hi = 0;
+  for (let y = cr[1]; y < cr[1] + cr[3]; y++) for (let x = cr[0]; x < cr[0] + cr[2]; x++) {
+    const o = (y * W + x) * 4; if (src[o + 3] < 128) continue;
+    const l = lum(src[o], src[o + 1], src[o + 2]); hist[Math.min(bins - 1, Math.floor((l / 256) * bins))]++; lums.push(l); n++;
+    sr += src[o]; sg += src[o + 1]; sb += src[o + 2]; ss += rgb2hsl(src[o], src[o + 1], src[o + 2])[1]; if (l <= 8) lo++; if (l >= 247) hi++;
+  }
+  if (!n) return 'histogram: no opaque pixels';
+  lums.sort((p, q) => p - q);
+  const mx = Math.max(...hist), lines = hist.map((c, i) => `${String(Math.round((i / bins) * 255)).padStart(3)} ${'#'.repeat(Math.round((c / mx) * 30)).padEnd(30)} ${((c / n) * 100).toFixed(1)}%`);
+  return `luminance histogram (${n} px)\n${lines.join('\n')}\nmean luma=${(lums.reduce((p, q) => p + q, 0) / n).toFixed(0)} median=${lums[n >> 1].toFixed(0)} shadows<=8: ${((lo / n) * 100).toFixed(1)}% highlights>=247: ${((hi / n) * 100).toFixed(1)}% mean rgb=${Math.round(sr / n)},${Math.round(sg / n)},${Math.round(sb / n)} mean sat=${(ss / n).toFixed(2)}`;
+}
+function textCmd(S) {
+  const { doc, a } = S, str = String(a.pos[0] === undefined ? a.req('text') : a.pos[0]), xy = a.pos.length >= 3 ? [Number(a.pos[1]), Number(a.pos[2])] : [a.num('x', 0), a.num('y', 0)];
+  const size = a.num('size', 32, 4, 2000), align = a.str('align', 'left'), color = a.color('color', doc.tool.color || '#000000'), opacity = a.num('opacity', 1, 0, 1), blend = a.str('blend', 'normal'), rot = (a.num('rot', 0) * Math.PI) / 180, spacing = a.num('tracking', 0, -3, 10);
+  const t = target(S); a.finish();
+  const sc = size / 7, adv = (6 + spacing) * sc, lines = str.split(/\\n|\n/), polys = [];
+  const cs = Math.cos(rot), sn = Math.sin(rot);
+  lines.forEach((ln, li) => {
+    const text = ln.toUpperCase(), tw = text.length * adv - sc, ox = align === 'center' ? -tw / 2 : align === 'right' ? -tw : 0;
+    for (let ci = 0; ci < text.length; ci++) {
+      const g = T.FONT[text[ci]] || T.FONT['?'];
+      for (let r = 0; r < 7; r++) {
+        let c0 = 0;
+        while (c0 < 5) {
+          if (g[r][c0] !== '#') { c0++; continue; }
+          let c1 = c0; while (c1 + 1 < 5 && g[r][c1 + 1] === '#') c1++;
+          const lx = ox + ci * adv + c0 * sc, ly = li * 9 * sc + r * sc, lw = (c1 - c0 + 1) * sc;
+          polys.push([[lx, ly], [lx + lw, ly], [lx + lw, ly + sc], [lx, ly + sc]].map(([px, py]) => [xy[0] + px * cs - py * sn, xy[1] + px * sn + py * cs]));
+          c0 = c1 + 1;
+        }
+      }
+    }
+  });
+  const cov = R.rasterize(polys, t.W, t.H);
+  if (!cov) return 'text: outside canvas';
+  R.paintCoverage(t.ctx, cov, t.maskMode ? maskColor(color) : color, { opacity, blend });
+  t.finish([cov.x, cov.y, cov.w, cov.h]);
+  return `text L${t.l.id} "${str.slice(0, 24)}" bbox=${rectStr([cov.x, cov.y, cov.w, cov.h])} (built-in 5x7 pixel font, upper-case)`;
+}
+function copyCmd(S) {
+  const { doc, a } = S, cut = a.name === 'cut' || a.bool('cut', false), name = a.str('name'), l = doc.layer(a.str('layer'));
+  if (l.type !== 'pixel') fail('copy: pick a pixel layer'); if (cut && isLocked(l)) fail(`layer L${l.id} is locked`);
+  const sel = doc.selection(); a.finish();
+  const px = doc.pixels(l.id), W = doc.width, H = doc.height, out = new Uint8Array(W * H * 4);
+  for (let i = 0; i < W * H; i++) { const m = sel ? sel[i] / 255 : 1; out[i * 4] = px[i * 4]; out[i * 4 + 1] = px[i * 4 + 1]; out[i * 4 + 2] = px[i * 4 + 2]; out[i * 4 + 3] = px[i * 4 + 3] * m; }
+  if (cut) { doc.touchAll('L' + l.id); for (let i = 0; i < W * H; i++) px[i * 4 + 3] = px[i * 4 + 3] * (1 - (sel ? sel[i] / 255 : 1)); }
+  const nl = doc.addLayer({ name: name || `${l.name} ${cut ? 'cut' : 'copy'}`, above: l.id }); doc.pixels(nl.id).set(out);
+  return `${cut ? 'cut' : 'copied'} ${sel ? 'selection' : 'layer'} to new layer L${nl.id} "${nl.name}"`;
+}
+function canvasCmd(S) {
+  const { doc, a } = S, flip = a.str('flip', ''), rot = a.num('rotate', 0), r = ((Math.round(rot / 90) * 90) % 360 + 360) % 360;
+  a.finish();
+  if (!flip && !r) fail('canvas flip=h|v and/or rotate=90|180|270 (all layers, masks, selection; crop/canvassize/resize change the size)');
+  const ow = doc.width, oh = doc.height, nw = r === 90 || r === 270 ? oh : ow, nh = r === 90 || r === 270 ? ow : oh;
+  const fh = /h/i.test(flip), fv = /v/i.test(flip);
+  const mk = (ch) => (src) => {
+    const out = new Uint8Array(nw * nh * ch);
+    for (let y = 0; y < oh; y++) for (let x = 0; x < ow; x++) {
+      let sx = fh ? ow - 1 - x : x, sy = fv ? oh - 1 - y : y, dx, dy;
+      if (r === 0) { dx = sx; dy = sy; } else if (r === 90) { dx = oh - 1 - sy; dy = sx; } else if (r === 180) { dx = ow - 1 - sx; dy = oh - 1 - sy; } else { dx = sy; dy = ow - 1 - sx; }
+      const so = (y * ow + x) * ch, d = (dy * nw + dx) * ch; for (let c = 0; c < ch; c++) out[d + c] = src[so + c];
+    }
+    return out;
+  };
+  remapAll(doc, nw, nh, mk(4), mk(1));
+  for (const k of Object.keys(doc.settings.selections || {})) { doc.setRes('Xsel_' + k, null); delete doc.settings.selections[k]; }
+  if (doc.settings.guide) doc.settings.guide = null; // guide geometry no longer matches
+  return `canvas ${flip ? 'flipped ' + flip + ' ' : ''}${r ? 'rotated ' + r + ' ' : ''}-> ${nw}x${nh}`;
+}
+function warpCmd(S) {
+  const { doc, a } = S, pinsS = a.req('pins'), radius = a.num('radius', 150, 1, 5000), fall = a.num('falloff', 2, 0.5, 8);
+  const pins = String(pinsS).split(/\s+/).filter(Boolean).map((t) => t.split(/->|>/).join(',').split(',').map(Number));
+  if (!pins.length || pins.some((q) => q.length !== 4 || q.some((v) => !Number.isFinite(v)))) fail('warp pins="x,y>x2,y2 ..." (content at x,y is dragged to x2,y2; radius= falloff=)');
+  const t = target(S); a.finish();
+  const W = t.W, H = t.H, Pm = R.toPremul(t.ctx.data, W, H), O = new Float32Array(Pm.length), o4 = [0, 0, 0, 0];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    let sx = 0, sy = 0, tw = 0; const px = x + 0.5, py = y + 0.5;
+    for (const q of pins) { // capsule falloff around the drag path source->target: the neighbourhood moves with the pin
+      const vx = q[2] - q[0], vy = q[3] - q[1], l2 = vx * vx + vy * vy, u = l2 ? clamp(((px - q[0]) * vx + (py - q[1]) * vy) / l2, 0, 1) : 0;
+      const d = Math.hypot(px - (q[0] + vx * u), py - (q[1] + vy * u));
+      if (d < radius) { const w = Math.pow(1 - d / radius, fall); sx += w * vx; sy += w * vy; tw += w; }
+    }
+    const q0 = (y * W + x) * 4;
+    if (!tw) { O[q0] = Pm[q0]; O[q0 + 1] = Pm[q0 + 1]; O[q0 + 2] = Pm[q0 + 2]; O[q0 + 3] = Pm[q0 + 3]; continue; }
+    const k = tw > 1 ? 1 / tw : 1; FXB.bil(Pm, W, H, px - sx * k, py - sy * k, o4); O[q0] = o4[0]; O[q0 + 1] = o4[1]; O[q0 + 2] = o4[2]; O[q0 + 3] = o4[3];
+  }
+  commitRegion(S, t, [0, 0, W, H], R.fromPremul(O, W, H)); t.finish([0, 0, W, H]);
+  return `warp L${t.l.id} ${pins.length} pin(s)`;
 }
 function colorCmd(S) {
   const { doc, a } = S;
@@ -278,6 +399,7 @@ function shapeCmdD(S) {
 }
 function sampleSource(S, ref, doc) {
   const W = doc.width, H = doc.height;
+  if (ref === 'ref') { const rl = doc.layers.find((l) => l.ref); return rl ? sampleSource(S, String(rl.id), doc) : doc.pixels(doc.layer().id); }
   if (!ref || ref === 'layer') return doc.pixels(doc.layer().id);
   if (ref === 'all') return flatten(doc, [0, 0, W, H], {}).data;
   const l = doc.layer(ref);
@@ -290,11 +412,27 @@ function regionCov(S, t) {
   if (sel) { x0 = W; y0 = H; x1 = 0; y1 = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (sel[y * W + x]) { if (x < x0) x0 = x; if (x >= x1) x1 = x + 1; if (y < y0) y0 = y; if (y >= y1) y1 = y + 1; } if (x1 <= x0) return null; }
   return { x: x0, y: y0, w: x1 - x0, h: y1 - y0, data: new Uint8Array((x1 - x0) * (y1 - y0)).fill(255) };
 }
+/** ColorDrop leak guard: close outline gaps up to ~2*gap px by eroding the flood region, keeping the seed's component, re-growing. */
+function closeGaps(cov, W, H, at, gap) {
+  const er = R.morphCoverage(cov, W, H, -gap, 0), sx = Math.floor(at[0]), sy = Math.floor(at[1]);
+  const ex = sx - er.x, ey = sy - er.y;
+  if (ex < 0 || ey < 0 || ex >= er.w || ey >= er.h || er.data[ey * er.w + ex] < 128) return cov;
+  const rgba = new Uint8Array(W * H * 4);
+  for (let j = 0; j < er.h; j++) for (let i = 0; i < er.w; i++) if (er.data[j * er.w + i] >= 128) { const o = ((er.y + j) * W + er.x + i) * 4; rgba[o] = rgba[o + 1] = rgba[o + 2] = rgba[o + 3] = 255; }
+  const comp = R.floodFill(rgba, W, H, sx, sy, 10, true, null);
+  if (!comp) return cov;
+  const g = R.morphCoverage(comp, W, H, gap, 0);
+  for (let j = 0; j < g.h; j++) for (let i = 0; i < g.w; i++) {
+    const cx = g.x + i - cov.x, cy = g.y + j - cov.y, inside = cx >= 0 && cy >= 0 && cx < cov.w && cy < cov.h;
+    g.data[j * g.w + i] = inside ? Math.min(g.data[j * g.w + i], cov.data[cy * cov.w + cx]) : 0;
+  }
+  return g;
+}
 function fillCmd(S) {
   const { doc, a } = S;
   const color = a.color('color', doc.tool.color || '#000000');
   const opacity = a.num('opacity', 1, 0, 1), blend = a.str('blend', 'normal');
-  const tol = a.num('tol', 10, 0, 100), contig = a.bool('contig', true), grow = a.num('grow', 1, -50, 50), feather = a.num('feather', 0, 0, 50), aa = a.bool('aa', true), sample = a.str('sample', 'layer');
+  const tol = a.num('tol', 10, 0, 100), contig = a.bool('contig', true), grow = a.num('grow', 1, -50, 50), feather = a.num('feather', 0, 0, 50), aa = a.bool('aa', true), sample = a.str('sample', refDefault(doc)), gap = a.num('gap', 0, 0, 40);
   const at = a.has('at') ? a.list('at', 2) : a.pos.length ? a.nums(2, 'x,y') : null;
   const t = target(S);
   a.finish();
@@ -304,6 +442,7 @@ function fillCmd(S) {
     const src = t.maskMode ? t.ctx.data : sampleSource(S, sample, doc);
     cov = R.floodFill(src, t.W, t.H, at[0], at[1], tol, contig, null);
     if (!cov) return 'fill: nothing matched';
+    if (gap > 0) cov = closeGaps(cov, t.W, t.H, at, gap);
     if (grow || feather) cov = R.morphCoverage(cov, t.W, t.H, grow, feather);
     if (aa && !feather) { const f = R.boxBlurCh(Float32Array.from(cov.data), cov.w, cov.h, 1, 1, 1); cov = { ...cov, data: Uint8Array.from(f, (v) => Math.min(255, Math.round(v * (cov.data.length ? 1.0 : 1)))) }; }
   } else cov = regionCov(S, t);
@@ -369,13 +508,24 @@ function selectCmd(S) {
   switch (sub) {
     case 'none': case 'off': a.finish(); doc.setRes('S', null); return 'selection cleared';
     case 'all': { a.finish(); doc.setRes('S', new Uint8Array(W * H).fill(255)); return 'selected all'; }
+    case 'save': case 'load': case 'delsaved': case 'saved': {
+      const nm = String(a.pos[1] || '').toLowerCase().replace(/[^a-z0-9]/g, ''), saved = doc.settings.selections || (doc.settings.selections = {}); a.finish();
+      if (sub === 'saved') return Object.keys(saved).length ? 'saved selections: ' + Object.keys(saved).join(' ') : 'no saved selections (select save NAME)';
+      if (!nm) fail(`select ${sub} NAME`);
+      if (sub === 'save') { if (!sel) fail('no selection to save'); doc.setRes('Xsel_' + nm, Uint8Array.from(sel)); saved[nm] = 1; return `selection saved as '${nm}'`; }
+      if (sub === 'delsaved') { if (!saved[nm]) fail(`no saved selection '${nm}'`); doc.setRes('Xsel_' + nm, null); delete saved[nm]; return `saved selection '${nm}' deleted`; }
+      const r = saved[nm] ? doc.getRes('Xsel_' + nm) : null;
+      if (!r) fail(`no saved selection '${nm}' (select saved)`);
+      if (r.data.length !== W * H) fail('saved selection was made at another canvas size');
+      return setSel(S, { x: 0, y: 0, w: W, h: H, data: Uint8Array.from(r.data) }, mode, feather);
+    }
     case 'invert': { a.finish(); const old = sel || new Uint8Array(W * H); const n = new Uint8Array(W * H); for (let i = 0; i < n.length; i++) n[i] = 255 - old[i]; doc.setRes('S', n); return 'selection inverted'; }
     case 'rect': { need(4, 'x y w h'); a.finish(); return setSel(S, R.rasterize([R.rectPoly(rest[0], rest[1], rest[2], rest[3], a.num('r', 0))], W, H), mode, feather); }
     case 'ellipse': { need(3, 'cx cy rx [ry]'); a.finish(); return setSel(S, R.rasterize([R.ellipsePoly(rest[0], rest[1], rest[2], rest[3] || rest[2], 0)], W, H), mode, feather); }
     case 'poly': { const pts = P.parsePoints(a.pos.slice(1).join(' ') || a.req('pts')).map((p) => [p.x, p.y]); a.raw('pts'); a.finish(); return setSel(S, R.rasterize([pts], W, H), mode, feather); }
     case 'path': { const subs = P.parseSvgPath(a.req('d')); a.finish(); return setSel(S, R.rasterize(subs.map((s) => s.pts), W, H), mode, feather); }
     case 'color': {
-      need(2, 'x,y'); const tol = a.num('tol', 12, 0, 100), contig = a.bool('contig', true), sample = a.str('sample', 'layer'); a.finish();
+      need(2, 'x,y'); const tol = a.num('tol', 12, 0, 100), contig = a.bool('contig', true), sample = a.str('sample', refDefault(doc)); a.finish();
       const cov = R.floodFill(sampleSource(S, sample, doc), W, H, rest[0], rest[1], tol, contig, null);
       return cov ? setSel(S, cov, mode, feather) : 'nothing matched';
     }
@@ -486,7 +636,9 @@ function setLayerProps(doc, l, a) {
   const lk = a.str('lock'); if (lk !== undefined) l.lock = /^(none|off|false|0)$/i.test(lk) ? false : /^alpha$/i.test(lk) ? 'alpha' : 'all';
   const nm = a.str('name'); if (nm !== undefined) l.name = nm;
   const col = a.bool('collapsed', undefined); if (col !== undefined) l.collapsed = col;
+  const rf = a.bool('ref', undefined); if (rf !== undefined) { if (rf) for (const x of doc.layers) x.ref = false; l.ref = rf; } // Procreate 'Reference': fill/select sample this layer
 }
+const refDefault = (doc) => (doc.layers.some((l) => l.ref) ? 'ref' : 'layer');
 function siblings(doc, l) { return doc.layers.filter((x) => x.parent === l.parent); }
 function layerCmd(S) {
   const { doc, a } = S, W = doc.width, H = doc.height, sub = (a.pos[0] || 'list').toLowerCase();
@@ -687,6 +839,7 @@ const ensureDir = (f) => fs.mkdirSync(path.dirname(path.resolve(f)), { recursive
 const ids = (doc, s) => (s === undefined ? undefined : new Set(parseLayerList(doc, s).map((l) => l.id)));
 function viewCmd(S) {
   const { doc, a } = S;
+  const guideOn = a.bool('guide', false);
   const out = path.resolve(a.str('out', path.join(S.dir, 'out', 'view.png')));
   let rect = a.list('rect', 4), zoom = a.num('zoom', undefined, 0.01, 64);
   const at = a.list('at', 2), size = a.str('size');
@@ -699,7 +852,7 @@ function viewCmd(S) {
   const gridS = a.str('grid', 'auto'), grid = gridS === 'auto' ? 'auto' : Number(gridS);
   const only = ids(doc, a.str('layers')), hide = ids(doc, a.str('hide'));
   const maskId = a.bool('mask', false) ? doc.layer(a.str('layer')).id : undefined;
-  const v = renderView(doc, { rect, zoom, max: a.num('max', 900, 16, 4096), grid, rulers: a.has('rulers') ? a.bool('rulers') : undefined, bg: a.str('bg', 'checker'), selection: a.bool('selection', true), only, hide, layerMask: maskId, force: only });
+  const v = renderView(doc, { guide: guideOn ? doc.settings.guide || null : null, rect, zoom, max: a.num('max', 900, 16, 4096), grid, rulers: a.has('rulers') ? a.bool('rulers') : undefined, bg: a.str('bg', 'checker'), selection: a.bool('selection', true), only, hide, layerMask: maskId, force: only });
   a.finish();
   ensureDir(out);
   writeOutput(out, encodePNG(v.rgba, v.width, v.height, 4));
@@ -748,7 +901,7 @@ function bgCmd(S) {
   doc.background = toHex(parseColor(v, doc.swatches)); return `document background ${doc.background} (used by view/jpg/psd composite)`;
 }
 const COMMANDS = {
-  brush: { fn: brushCmd }, signal: { fn: signalCmd }, color: { fn: colorCmd }, swatch: { fn: swatchCmd }, symmetry: { fn: symCmd },
+  brush: { fn: brushCmd }, signal: { fn: signalCmd }, guide: { fn: guideCmd }, harmony: { fn: harmonyCmd }, histogram: { fn: histogramCmd }, text: { fn: textCmd }, copy: { fn: copyCmd }, cut: { fn: copyCmd }, canvas: { fn: canvasCmd }, warp: { fn: warpCmd }, quickshape: { fn: (S) => strokeCmd(S, 'quickshape') }, color: { fn: colorCmd }, swatch: { fn: swatchCmd }, symmetry: { fn: symCmd },
   stroke: { fn: (S) => strokeCmd(S, 'stroke') }, line: { fn: (S) => strokeCmd(S, 'line') }, poly: { fn: (S) => strokeCmd(S, 'poly') }, dot: { fn: dotCmd },
   rect: { fn: rectCmd }, ellipse: { fn: ellipseCmd }, polygon: { fn: polygonCmd }, star: { fn: starCmd }, shape: { fn: shapeCmdD },
   fill: { fn: fillCmd }, gradient: { fn: gradientCmd }, clear: { fn: clearCmd },
@@ -761,5 +914,5 @@ const COMMANDS = {
   undo: { fn: (S) => { const n = S.a.pos[0] ? Number(S.a.pos[0]) : 1; S.a.finish(); const r = S.doc.undo(n); return r.length ? `undid ${r.length}: ${r.join(' | ')}` : 'nothing to undo'; }, raw: true },
   redo: { fn: (S) => { const n = S.a.pos[0] ? Number(S.a.pos[0]) : 1; S.a.finish(); const r = S.doc.redo(n); return r.length ? `redid ${r.length}: ${r.join(' | ')}` : 'nothing to redo'; }, raw: true },
 };
-const ALIASES = { signals: 'signal', ctl: 'signal', deselect: ['select', 'none'], eraser: null, polyline: 'poly', circle: 'ellipse', pen: 'stroke', paint: 'stroke', bucket: 'fill', layers: ['layer', 'list'], size: null };
+const ALIASES = { colordrop: 'fill', quick: 'quickshape', guides: 'guide', signals: 'signal', ctl: 'signal', deselect: ['select', 'none'], eraser: null, polyline: 'poly', circle: 'ellipse', pen: 'stroke', paint: 'stroke', bucket: 'fill', layers: ['layer', 'list'], size: null };
 module.exports = { COMMANDS, ALIASES, infoText, selBounds };

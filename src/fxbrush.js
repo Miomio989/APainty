@@ -127,4 +127,4 @@ function paintClone(ctx, b, items) {
   return { bbox: S.bb, dabs };
 }
 function paint(ctx, b, items) { return b.mode === 'liquify' ? paintLiquify(ctx, b, items) : b.mode === 'clone' ? paintClone(ctx, b, items) : paintFilter(ctx, b, items); }
-module.exports = { paint, FXMODES };
+module.exports = { paint, FXMODES, bil };

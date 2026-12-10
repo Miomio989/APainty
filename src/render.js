@@ -156,6 +156,17 @@ function renderView(doc, o) {
       if (wantRulers) { drawText(out, FW, FH, 3, my + py - 5, gy, sc, [30, 30, 30]); for (let t = 0; t < 4; t++) { const p = ((my + py) * FW + mx - 1 - t) * 4; out[p] = out[p + 1] = out[p + 2] = 30; } }
     }
   }
+  if (o.guide) { // drawing-guide overlay (grid / isometric / perspective rays)
+    const T = require('./tools');
+    for (const [x1, y1, x2, y2] of T.guideLines(o.guide, doc.width, doc.height)) {
+      let ax = (x1 - rx) * zoom, ay = (y1 - ry) * zoom, bx = (x2 - rx) * zoom, by = (y2 - ry) * zoom, t0 = 0, t1 = 1;
+      const dx = bx - ax, dy = by - ay;
+      for (const [p, q] of [[-dx, ax], [dx, ow - 1 - ax], [-dy, ay], [dy, oh - 1 - ay]]) { if (p === 0) { if (q < 0) { t0 = 2; break; } } else { const t = q / p; if (p < 0) { if (t > t1) { t0 = 2; break; } if (t > t0) t0 = t; } else { if (t < t0) { t0 = 2; break; } if (t < t1) t1 = t; } } }
+      if (t0 > t1) continue;
+      const n = Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) * (t1 - t0)) + 1;
+      for (let k = 0; k <= n; k++) { const t = t0 + ((t1 - t0) * k) / n, px = Math.round(ax + dx * t), py = Math.round(ay + dy * t); if (px >= 0 && py >= 0 && px < ow && py < oh) blendPx(out, ((py + my) * FW + mx + px) * 4, 0, 200, 255, 0.55); }
+    }
+  }
   return { rgba: out, width: FW, height: FH, zoom, rect, margin: [mx, my], step, content: [ow, oh] };
 }
 module.exports = { flatten, renderView, overBg, renderChildren, drawText };
