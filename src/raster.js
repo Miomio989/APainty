@@ -250,6 +250,14 @@ function curveLUT(pts) { // monotone cubic through [[x,y],...] (0..255) -> Uint8
   return lut;
 }
 /** Apply a filter to region src (Uint8Array RGBA, w*h). Returns Uint8ClampedArray result of same size. a: args accessor. */
+/** Source-over a straight-alpha colour (alpha 0..1) onto an RGBA8 pixel at offset o (in place). */
+function overPx(d, o, r, g, b, al) {
+  if (al <= 0) return;
+  const sa = d[o + 3] / 255, oa = al + sa * (1 - al);
+  if (oa <= 0) return;
+  d[o] = (r * al + d[o] * sa * (1 - al)) / oa; d[o + 1] = (g * al + d[o + 1] * sa * (1 - al)) / oa; d[o + 2] = (b * al + d[o + 2] * sa * (1 - al)) / oa;
+  d[o + 3] = oa * 255;
+}
 function runFilter(name, src, w, h, a, swatches) {
   const n = w * h, out = new Uint8ClampedArray(src);
   const map = (fn) => { for (let i = 0; i < n; i++) { if (src[i * 4 + 3] === 0 && !a.alpha) continue; const o = i * 4, r = fn(src[o], src[o + 1], src[o + 2], i); out[o] = r[0]; out[o + 1] = r[1]; out[o + 2] = r[2]; } };
@@ -365,10 +373,31 @@ function runFilter(name, src, w, h, a, swatches) {
       }
       return fromPremul(o, w, h);
     }
+    case 'clouds': {
+      // procedural fractal clouds mapped through a gradient; composited over the layer by `amount`
+      const sc = a.num('scale', 120, 4, 4000), oct = Math.round(a.num('octaves', 5, 1, 8)), seed = a.num('seed', 1), amt = a.num('amount', 1, 0, 1), con = a.num('contrast', 2.2, 0.2, 8);
+      const g = makeGradient({ stops: a.str('stops', '#000000 #ffffff'), from: [0, 0], to: [255, 0], type: 'linear' }, swatches), tmp = [0, 0, 0, 1];
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const v = clamp((fbm(x / sc, y / sc, seed, oct) - 0.5) * con + 0.5, 0, 1);
+        g(v * 255, 0, tmp);
+        overPx(out, (y * w + x) * 4, tmp[0], tmp[1], tmp[2], amt * tmp[3]);
+      }
+      return out;
+    }
+    case 'vignette': {
+      // darken (or tint) towards the edges of the layer / selection
+      const amt = a.num('amount', 0.6, 0, 1), rad = a.num('radius', 0.6, 0, 2), soft = a.num('softness', 0.6, 0.01, 3), col = a.color('color', '#000000'), ct = a.list('center', 2);
+      const cx = ct ? ct[0] : w / 2, cy = ct ? ct[1] : h / 2, half = 0.5 * Math.hypot(w, h) || 1;
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const t = smoothstep(rad, rad + soft, Math.hypot(x + 0.5 - cx, y + 0.5 - cy) / half);
+        if (t > 0) overPx(out, (y * w + x) * 4, col.r, col.g, col.b, amt * t * col.a);
+      }
+      return out;
+    }
     default: return fail(`unknown filter '${name}'; list: ${FILTERS.join(' ')}`);
   }
 }
-const FILTERS = ['blur', 'motion', 'sharpen', 'glow', 'noise', 'levels', 'curves', 'brightness', 'hsl', 'colorize', 'invert', 'desaturate', 'threshold', 'posterize', 'gradmap', 'pixelate', 'kuwahara', 'edges', 'distort'];
+const FILTERS = ['blur', 'motion', 'sharpen', 'glow', 'noise', 'levels', 'curves', 'brightness', 'hsl', 'colorize', 'invert', 'desaturate', 'threshold', 'posterize', 'gradmap', 'pixelate', 'kuwahara', 'edges', 'distort', 'clouds', 'vignette'];
 // ---------- resampling ----------
 function axisWeights(sd, dd, kernel) {
   const scale = sd / dd, support = kernel === 'nearest' ? 0 : Math.max(1, scale), out = [];
@@ -425,4 +454,47 @@ function affine(src, w, h, m) {
   }
   return fromPremul(o, w, h);
 }
-module.exports = { ellipsePoly, rectPoly, regularPoly, rasterize, makeGradient, parseStops, paintCoverage, floodFill, morphCoverage, boxBlurCh, gaussPremul, runFilter, FILTERS, resample, affine, toPremul, fromPremul, splitTokens, curveLUT };
+/**
+ * Perspective / corner-pin warp. Source rect [rx,ry,rw,rh] of the RGBA image is mapped so that its corners
+ * TL,TR,BR,BL land on quad[0..3] ([[x,y]..]). Inverse mapping, 2x2 supersampled bilinear, premultiplied.
+ */
+function warpQuad(src, w, h, rect, quad) {
+  const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = quad;
+  const sx = x0 - x1 + x2 - x3, sy = y0 - y1 + y2 - y3;
+  let A, B, C, D, E, F, G = 0, H = 0;
+  if (Math.abs(sx) < 1e-9 && Math.abs(sy) < 1e-9) { A = x1 - x0; B = x3 - x0; C = x0; D = y1 - y0; E = y3 - y0; F = y0; }
+  else {
+    const dx1 = x1 - x2, dx2 = x3 - x2, dy1 = y1 - y2, dy2 = y3 - y2, den = dx1 * dy2 - dx2 * dy1;
+    if (Math.abs(den) < 1e-9) fail('quad is degenerate (points collinear)');
+    G = (sx * dy2 - dx2 * sy) / den; H = (dx1 * sy - sx * dy1) / den;
+    A = x1 - x0 + G * x1; B = x3 - x0 + H * x3; C = x0; D = y1 - y0 + G * y1; E = y3 - y0 + H * y3; F = y0;
+  }
+  // inverse of M = [[A,B,C],[D,E,F],[G,H,1]]
+  const co = [E - F * H, C * H - B, B * F - C * E, F * G - D, A - C * G, C * D - A * F, D * H - E * G, B * G - A * H, A * E - B * D];
+  const det = A * co[0] + B * co[3] + C * co[6];
+  if (Math.abs(det) < 1e-12) fail('quad is degenerate (zero area)');
+  const [rx, ry, rw, rh] = rect, P = toPremul(src, w, h), o = new Float32Array(w * h * 4);
+  // bounding box of the quad limits the work
+  const bx0 = Math.max(0, Math.floor(Math.min(x0, x1, x2, x3)) - 1), bx1 = Math.min(w - 1, Math.ceil(Math.max(x0, x1, x2, x3)) + 1);
+  const by0 = Math.max(0, Math.floor(Math.min(y0, y1, y2, y3)) - 1), by1 = Math.min(h - 1, Math.ceil(Math.max(y0, y1, y2, y3)) + 1);
+  const offs = [0.25, 0.75], wsign = Math.sign(co[6] * ((x0 + x1 + x2 + x3) / 4) + co[7] * ((y0 + y1 + y2 + y3) / 4) + co[8]) || 1;
+  for (let y = by0; y <= by1; y++) for (let x = bx0; x <= bx1; x++) {
+    let r = 0, g = 0, b = 0, al = 0;
+    for (const oy of offs) for (const ox of offs) {
+      const px = x + ox, py = y + oy;
+      const uw = co[0] * px + co[1] * py + co[2], vw = co[3] * px + co[4] * py + co[5], ww = co[6] * px + co[7] * py + co[8];
+      if (ww * wsign <= 1e-12) continue; // behind the horizon of an extreme perspective
+      const u = uw / ww, v = vw / ww;
+      if (!(u >= 0 && u <= 1 && v >= 0 && v <= 1)) continue;
+      const fx = rx + u * rw - 0.5, fy = ry + v * rh - 0.5, ix = Math.floor(fx), iy = Math.floor(fy), tx = fx - ix, ty = fy - iy;
+      for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) {
+        const xx = Math.min(w - 1, Math.max(0, ix + i)), yy = Math.min(h - 1, Math.max(0, iy + j));
+        const wt = (i ? tx : 1 - tx) * (j ? ty : 1 - ty), q = (yy * w + xx) * 4;
+        r += P[q] * wt; g += P[q + 1] * wt; b += P[q + 2] * wt; al += P[q + 3] * wt;
+      }
+    }
+    const q = (y * w + x) * 4; o[q] = r / 4; o[q + 1] = g / 4; o[q + 2] = b / 4; o[q + 3] = al / 4;
+  }
+  return fromPremul(o, w, h);
+}
+module.exports = { ellipsePoly, rectPoly, regularPoly, rasterize, makeGradient, parseStops, paintCoverage, floodFill, morphCoverage, boxBlurCh, gaussPremul, runFilter, FILTERS, resample, affine, warpQuad, toPremul, fromPremul, splitTokens, curveLUT };

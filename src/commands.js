@@ -55,7 +55,7 @@ function brushFrom(S, skip) {
   const name = a.str('brush', t.brush || 'round');
   const ov = name === (t.brush || 'round') ? Object.assign({}, t.overrides || {}) : {};
   for (const k of [...a.kv.keys()]) { if (skip && skip.includes(k)) continue; const rk = B.resolveKey(k); if (rk) { ov[rk] = a.raw(k); } }
-  return B.makeBrush(name, ov, MODES);
+  return B.makeBrush(name, ov, MODES, doc.settings.brushes);
 }
 function symItems(items, sym, W, H) {
   if (!sym || sym.mode === 'off') return items;
@@ -128,13 +128,37 @@ function dotCmd(S) {
 function brushCmd(S) {
   const { doc, a } = S, t = doc.tool;
   a.brushish = true;
-  if (a.pos[0]) { B.preset(a.pos[0]); t.brush = a.pos[0].toLowerCase().replace(/[-_\s]/g, ''); t.overrides = {}; }
+  const custom = doc.settings.brushes || (doc.settings.brushes = {});
+  const sub = (a.pos[0] || '').toLowerCase();
+  if (sub === 'list') {
+    a.finish();
+    const keys = Object.keys(custom);
+    return keys.length ? 'saved brushes: ' + keys.map((k) => `${k}(base=${custom[k].base} ${Object.entries(custom[k].params).map(([p, v]) => p + '=' + v).join(' ')})`).join('; ') : 'no saved brushes (create one: brush save NAME [params])';
+  }
+  if (sub === 'del' || sub === 'delete') {
+    const key = B.brushKey(a.pos[1] || ''); a.finish();
+    if (!custom[key]) fail(`no saved brush '${a.pos[1] || ''}'`);
+    delete custom[key]; if (t.brush === key) { t.brush = 'round'; t.overrides = {}; }
+    return `brush '${key}' deleted`;
+  }
+  const saving = sub === 'save';
+  if (saving && !a.pos[1]) fail('usage: brush save NAME [param=value ...]  (saves the current brush + given params as a reusable preset)');
+  if (!saving && a.pos[0]) { B.makeBrush(a.pos[0], {}, MODES, custom); t.brush = B.brushKey(a.pos[0]); t.overrides = {}; }
   const ov = t.overrides || (t.overrides = {});
   for (const k of [...a.kv.keys()]) { const rk = B.resolveKey(k); if (rk) { a.raw(k); B.coerce(rk, a.kv.get(k), MODES); ov[rk] = a.kv.get(k); } }
   if (a.has('color')) t.color = hexOf(a.color('color'));
   if (a.has('reset')) { a.raw('reset'); t.overrides = {}; }
   a.finish();
-  const b = B.makeBrush(t.brush || 'round', t.overrides, MODES);
+  if (saving) {
+    const key = B.brushKey(a.pos[1]);
+    if (!/^[a-z0-9]+$/.test(key)) fail('brush name must be letters/digits (e.g. mypaint)');
+    if (B.PRESETS[key]) fail(`'${key}' is a built-in brush; choose another name`);
+    const cur = t.brush || 'round', ck = custom[cur];
+    custom[key] = { base: ck ? ck.base : cur, params: Object.assign({}, ck ? ck.params : {}, t.overrides) };
+    t.brush = key; t.overrides = {};
+    return `brush saved as '${key}' (base=${custom[key].base}, ${Object.keys(custom[key].params).length} custom params) and selected; use: brush ${key}  or  stroke brush=${key}`;
+  }
+  const b = B.makeBrush(t.brush || 'round', t.overrides, MODES, custom);
   return `brush ${b.name} size=${fmt(b.size)} opacity=${fmt(b.opacity)} flow=${fmt(b.flow)} hardness=${fmt(b.hardness)} mode=${b.mode} color=${t.color || '#000000'}`;
 }
 function colorCmd(S) {
@@ -382,7 +406,8 @@ function filterCmd(S) {
 }
 function transformCmd(S, preset) {
   const { doc, a } = S;
-  let mv = a.list('move', 2) || [0, 0], rot = a.num('rotate', 0), sc = a.list('scale'), flip = a.str('flip', '');
+  let mv = a.list('move', 2) || [0, 0], rot = a.num('rotate', 0), sc = a.list('scale'), flip = a.str('flip', ''), skew = a.list('skew') || [0, 0];
+  const quadS = a.str('quad'), fromR = a.list('from', 4);
   if (preset === 'move') { const v = a.nums(2, 'dx dy'); mv = [v[0], v[1]]; }
   if (preset === 'rotate') rot = a.pos.length ? Number(a.pos[0]) : rot;
   if (preset === 'scale') sc = a.pos.length ? a.pos.join(',').split(',').map(Number) : sc;
@@ -394,7 +419,8 @@ function transformCmd(S, preset) {
   let sx = sc ? sc[0] : 1, sy = sc ? (sc.length > 1 ? sc[1] : sc[0]) : 1;
   if (/h/.test(flip)) sx = -sx; if (/v/.test(flip)) sy = -sy;
   const th = (rot * Math.PI) / 180, c = Math.cos(th), s = Math.sin(th);
-  const L = [c * sx, s * sx, -s * sy, c * sy]; // a b c d
+  let L = [c * sx, s * sx, -s * sy, c * sy]; // a b c d  (rotate . scale)
+  if (skew[0] || skew[1]) { const kx = Math.tan((skew[0] * Math.PI) / 180), ky = Math.tan(((skew.length > 1 ? skew[1] : 0) * Math.PI) / 180); if (!Number.isFinite(kx) || !Number.isFinite(ky) || Math.abs(kx) > 1e3 || Math.abs(ky) > 1e3) fail('skew angle too close to 90 degrees'); L = [L[0] + L[2] * ky, L[1] + L[3] * ky, L[0] * kx + L[2], L[1] * kx + L[3]]; } // ... . shear[[1,kx],[ky,1]]
   const e = pivot[0] + mv[0] - (L[0] * pivot[0] + L[2] * pivot[1]), f = pivot[1] + mv[1] - (L[1] * pivot[0] + L[3] * pivot[1]);
   const src = t.ctx.data;
   let part = src, rest = null;
@@ -402,7 +428,15 @@ function transformCmd(S, preset) {
     part = new Uint8ClampedArray(src.length); rest = new Uint8ClampedArray(src.length);
     for (let i = 0; i < W * H; i++) { const m = sel[i] / 255; for (let k = 0; k < 3; k++) { part[i * 4 + k] = src[i * 4 + k]; rest[i * 4 + k] = src[i * 4 + k]; } part[i * 4 + 3] = src[i * 4 + 3] * m; rest[i * 4 + 3] = src[i * 4 + 3] * (1 - m); }
   }
-  let res = R.affine(part, W, H, [L[0], L[1], L[2], L[3], e, f]);
+  let res;
+  if (quadS) {
+    const q = R.splitTokens(quadS).join(' ').split(/[\s;|]+/).filter(Boolean).map((t) => t.split(',').map(Number));
+    if (q.length !== 4 || q.some((p) => p.length !== 2 || p.some((v) => !Number.isFinite(v)))) fail('transform quad="x,y x,y x,y x,y" needs 4 corner points: top-left top-right bottom-right bottom-left');
+    let rect = fromR;
+    if (!rect) { const b = sel ? selBounds(sel, W, H) : null; rect = b || [0, 0, W, H]; }
+    if (!(rect[2] > 0 && rect[3] > 0)) fail('transform from=x,y,w,h needs positive size');
+    res = R.warpQuad(part, W, H, rect, q);
+  } else res = R.affine(part, W, H, [L[0], L[1], L[2], L[3], e, f]);
   if (rest) { compositeLayer(rest, [0, 0, W, H], res, W, 0, 0, {}); res = rest; }
   const dc = new Uint8ClampedArray(src.buffer, src.byteOffset, src.length);
   t.ctx.beforeWrite([0, 0, W, H]);

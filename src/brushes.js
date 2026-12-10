@@ -104,19 +104,22 @@ function preset(name) {
   const s = suggest(k, Object.keys(PRESETS));
   return fail(`unknown brush '${name}'${s ? ` (did you mean '${s}'?)` : ''}; list: apainty help brushes`);
 }
-/** Build final brush: defaults <- preset <- overrides (object with raw values). */
-function makeBrush(presetName, overrides, blendModes) {
+const brushKey = (n) => String(n).toLowerCase().replace(/[-_\s]/g, '');
+/** Build final brush: defaults <- preset <- (saved-brush params) <- overrides (object with raw values). `custom` = project's saved brushes {key:{base,params}}. */
+function makeBrush(presetName, overrides, blendModes, custom) {
   const b = {};
   for (const k of KEYS) b[k] = SCHEMA[k][1];
-  Object.assign(b, preset(presetName || 'round'));
-  for (const [k0, v] of Object.entries(overrides || {})) {
+  const nm = presetName || 'round', key = brushKey(nm), saved = custom && Object.prototype.hasOwnProperty.call(custom, key) ? custom[key] : null;
+  if (!saved && !PRESETS[key]) { const s = suggest(key, [...Object.keys(PRESETS), ...Object.keys(custom || {})]); fail(`unknown brush '${nm}'${s ? ` (did you mean '${s}'?)` : ''}; list: apainty help brushes${custom && Object.keys(custom).length ? ' / brush list' : ''}`); }
+  Object.assign(b, preset(saved ? saved.base : nm));
+  for (const [k0, v] of Object.entries(Object.assign({}, saved ? saved.params : {}, overrides || {}))) {
     let k = normKey(k0);
     if (ALIASES[k]) k = ALIASES[k];
     if (!SCHEMA[k]) continue;
     b[k] = coerce(k, v, blendModes);
   }
-  b.name = presetName || 'round';
+  b.name = nm;
   return b;
 }
 function resolveKey(k0) { let k = normKey(k0); if (ALIASES[k]) k = ALIASES[k]; return SCHEMA[k] ? k : null; }
-module.exports = { SCHEMA, KEYS, PRESETS, makeBrush, preset, resolveKey, normKey, coerce };
+module.exports = { brushKey, SCHEMA, KEYS, PRESETS, makeBrush, preset, resolveKey, normKey, coerce };

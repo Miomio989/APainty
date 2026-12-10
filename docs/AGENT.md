@@ -30,6 +30,7 @@ Sticky state: `brush <preset> [params]` selects preset (clears overrides); `brus
 ## Brushes
 Presets:
 {{BRUSHES}}
+Own brushes (per project, persistent): `brush save NAME [param=..]` stores the current brush + params (base preset kept) and selects it; `brush NAME`, `stroke brush=NAME`, `brush list`, `brush del NAME`.
 Params (stroke or `brush`):
 {{BRUSHPARAMS}}
 Modes: paint (normal), erase, mix (wet oil: picks up + mixes colors on layer, RYB pigment mixing: blue+yellow=green), smudge, blur, sharpen, dodge, burn, saturate, desaturate. `blend=` applies stroke onto the layer with a blend mode (watercolor/marker use multiply).
@@ -54,8 +55,8 @@ Shape options: `fill=color stroke=color sw=width opacity= blend= erase=1`; gradi
 
 ## Filters / transforms
 `filter <name> [args]` on active layer (or `layer=`), limited by selection. Names: {{FILTERS}}
- blur radius=4 | motion dist=20 angle=0 | sharpen amount=1 radius=2 | glow amount=.6 radius=12 | noise amount=12 mono=1 seed= | levels in-black= in-white= gamma= out-black= out-white= channels=rgb | curves points="0,0 128,150 255,255" channels= | brightness brightness=-100..100 contrast= | hsl hue=-360..360 sat=-100..100 light=-100..100 | colorize hue= sat= | invert | desaturate amount= | threshold level= | posterize levels= | gradmap stops="#000 #fff" | pixelate size= | kuwahara radius=3 (painterly) | edges strength= | distort amount=8 scale=40
-`transform [move=dx,dy] [rotate=deg] [scale=s|sx,sy] [flip=h|v] [pivot=x,y]`; shortcuts `move dx dy`, `rotate deg`, `scale s`, `flip h|v`. Transforms the layer (or only the selected pixels). Pivot default = canvas/selection centre.
+ blur radius=4 | motion dist=20 angle=0 | sharpen amount=1 radius=2 | glow amount=.6 radius=12 | noise amount=12 mono=1 seed= | levels in-black= in-white= gamma= out-black= out-white= channels=rgb | curves points="0,0 128,150 255,255" channels= | brightness brightness=-100..100 contrast= | hsl hue=-360..360 sat=-100..100 light=-100..100 | colorize hue= sat= | invert | desaturate amount= | threshold level= | posterize levels= | gradmap stops="#000 #fff" | pixelate size= | kuwahara radius=3 (painterly) | edges strength= | distort amount=8 scale=40 | clouds scale=120 octaves=5 stops="#000 #fff" amount=1 contrast=2.2 seed= (fractal clouds/fog/texture over layer; use blend=screen/overlay layers) | vignette amount=.6 radius=.6 softness=.6 color=#000 center=x,y
+`transform [move=dx,dy] [rotate=deg] [scale=s|sx,sy] [skew=ax[,ay]] [flip=h|v] [pivot=x,y]`; perspective/corner-pin: `transform quad="TLx,TLy TRx,TRy BRx,BRy BLx,BLy" [from=x,y,w,h]` maps the source rect (default: selection or whole layer) onto the quad (content outside `from` is dropped); shortcuts `move dx dy`, `rotate deg`, `scale s`, `flip h|v`. Transforms the layer (or only the selected pixels). Pivot default = canvas/selection centre.
 Canvas: `crop x y w h`, `canvassize w h [anchor=center|topleft..]`, `resize w h | scale=0.5 [kernel=linear|nearest]`, `bg color|none` (document background for view/jpg/psd composite).
 
 ## View / inspect
