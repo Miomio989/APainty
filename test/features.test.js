@@ -67,3 +67,13 @@ test('CLI: saved brushes persist across calls, derive from each other and are va
   r = ap(dir, 'brush', 'del', 'myoil2'); assert.strictEqual(r.code, 0, r.err);
   r = ap(dir, 'brush', 'myoil2'); assert.strictEqual(r.code, 1); assert.match(r.err, /unknown brush/);
 });
+
+test('still-life example renders (clip masks, symmetry, oil strokes) and exports a layered PSD', () => {
+  const dir = tmp();
+  assert.strictEqual(ap(dir, 'new', '900x700', 'bg=#222222').code, 0);
+  const r = ap(dir, 'run', path.join(__dirname, '..', 'examples', 'stilllife.apt'));
+  assert.strictEqual(r.code, 0, r.err);
+  assert.strictEqual(ap(dir, 'export', 'sl.psd').code, 0);
+  const psd = fs.readFileSync(path.join(dir, 'sl.psd'));
+  assert.strictEqual(psd.toString('latin1', 0, 4), '8BPS');
+});

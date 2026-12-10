@@ -1,0 +1,92 @@
+// Still life in digital oil - run:  apainty new 900x700 bg=#222 && apainty run examples/stilllife.apt
+// Shows: form gradients, clipping masks (clip=1), symmetry, multiply shadows, bristle oil strokes that
+// follow the form, soft highlights, canvas grain.
+swatch wall=#7f918a table=#4a3426 apple=#b5342b pear=#c9b23a
+
+// --- wall: gradient + broad oil strokes ---
+layer new name=Wall
+gradient type=linear from=0,0 to=0,430 stops="#6d7f7a #9aa79c"
+brush gouache size=120 color=#86978f opacity=0.35 flow=0.6 grain=0.35
+stroke pts="-40,70 300,40 600,80 940,50"
+stroke pts="-40,190 300,160 600,200 940,170"
+stroke pts="-40,310 300,285 600,320 940,295"
+brush gouache size=80 color=#aab5a6 opacity=0.3 flow=0.6 grain=0.4
+stroke pts="40,120 400,100 800,125"
+stroke pts="120,250 480,232 860,255"
+stroke pts="-20,370 350,355 760,372"
+
+// --- table ---
+layer new name=Table
+rect 0 420 900 280 gradient="#5b4030 #2a1b13" gtype=linear gfrom=0,420 gto=0,700
+brush oilflat size=36 color=#775440 opacity=0.55
+stroke pts="0,452 300,446 600,456 900,448"
+stroke pts="0,520 300,512 600,524 900,516"
+stroke pts="0,600 300,594 600,606 900,598"
+brush oilflat size=14 color=#2b1a11 opacity=0.6
+stroke pts="0,421 300,419 600,422 900,420"
+
+// --- cast shadows (multiply, softened) ---
+layer new name=Shadows blend=multiply opacity=0.85
+ellipse 310 530 92 17 fill=#1b110a
+ellipse 690 540 96 16 fill=#1b110a
+ellipse 495 528 112 19 fill=#1b110a
+filter blur radius=9
+
+// --- vase: full silhouette with a horizontal colour gradient, decoration clipped to it ---
+layer new name=Vase
+shape d="M390 520 C330 480 330 400 395 330 C420 300 418 285 405 245 L395 232 L505 232 L495 245 C482 285 480 300 505 330 C570 400 570 480 510 520 Z" gradient="#12313f #2f7b92:0.3 #8fc9d6:0.45 #2a6578:0.7 #0f2c39" gtype=linear gfrom=335,0 gto=565,0
+layer new name=VaseDeco clip=1
+symmetry x axis=450,0
+brush brushpen size=9 color=#e8c46a opacity=0.9
+stroke d="M450 440 C 400 430 372 400 380 360"
+stroke d="M450 470 C 395 465 358 430 362 395"
+brush brushpen size=6 color=#e8c46a
+stroke d="M450 300 C 430 330 428 350 436 372"
+symmetry off
+layer new name=VaseShade clip=1 blend=multiply
+brush soft size=60 color=#06202b opacity=0.7 flow=0.5
+stroke pts="520,330 548,400 530,480"
+layer new name=VaseLight clip=1 blend=screen
+brush soft size=16 color=#ffffff opacity=0.75 flow=0.6
+stroke pts="412,345 392,395 402,465"
+brush soft size=8 color=#ffffff opacity=0.9
+stroke pts="412,248 412,262"
+
+// --- apple: radial form gradient, then oil strokes that follow the sphere ---
+layer new name=Apple
+ellipse 268 470 66 60 gradient="#e0583f #b5342b:0.45 #5c0f12" gtype=radial gfrom=245,448 gto=335,525
+brush oil size=22 color=#d94a35 opacity=0.5
+stroke pts="226,470 240,444 270,436 296,452"
+stroke pts="232,492 258,508 288,500"
+brush oil size=14 color=#8e1f1f opacity=0.45
+stroke pts="312,462 314,486 300,506"
+brush oil size=14 color=#e8895a opacity=0.55
+stroke pts="228,452 242,436 262,430"
+brush airbrush size=34 color=#ffe2d6 opacity=0.6
+dot 246,446
+brush ink size=6 color=#3a2417
+stroke pts="268,414 270,398 282,386"
+layer new name=Leaf
+shape d="M282 388 C 300 366 330 368 340 380 C 322 396 296 398 282 388 Z" fill=#4f7a2e stroke=#2f4d1a sw=1.5
+
+// --- pear ---
+layer new name=Pear
+shape d="M690 345 C730 345 742 395 757 440 C777 482 752 540 690 542 C628 540 603 482 623 440 C638 395 650 345 690 345 Z" gradient="#ecdd73 #c9b23a:0.5 #6d5c18" gtype=radial gfrom=665,440 gto=775,545
+brush oil size=22 color=#d9c84f opacity=0.7
+stroke pts="640,452 650,418 672,380"
+stroke pts="635,484 660,520 712,530"
+brush oil size=18 color=#93a838 opacity=0.55
+stroke pts="725,420 746,470 724,520"
+brush oil size=12 color=#a1561f opacity=0.5
+stroke pts="700,490 722,500 738,486"
+brush airbrush size=40 color=#fff6b8 opacity=0.6
+dot 662,430
+brush ink size=6 color=#3a2a14
+stroke pts="690,347 694,330 704,318"
+
+// --- finish: canvas tooth ---
+layer new name=Canvas blend=overlay opacity=0.35
+fill color=#808080
+filter noise amount=34 seed=3
+layer new name=Vignette
+filter vignette amount=0.45 radius=0.6 softness=0.8 color=#120a05
