@@ -289,6 +289,7 @@ function postProcess(Af, bw, bh, bx, by, b, cx, cy) {
 function paintStrokes(ctx, b, items, color) {
   const { W, H } = ctx;
   if (b.mode === 'liquify' || b.mode === 'clone' || b.mode === 'filter') return require('./fxbrush').paint(ctx, b, items, color);
+  if (b.mode === 'bristle' || b.mode === 'knife') return require('./media').paint(ctx, b, items, color);
   const rng = mulberry32(Math.floor(b.seed * 7919) + 13);
   const P = prepare(b, ctx.signals, ctx.swatches);
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -315,7 +316,8 @@ function paintStrokes(ctx, b, items, color) {
   let G = null;
   if (b.grain > 0) {
     G = new Float32Array(bw * bh);
-    for (let j = 0; j < bh; j++) for (let i = 0; i < bw; i++) G[j * bw + i] = grainValue(b.graintype, bx + i, by + j, b.grainscale, b.seed);
+    const gf = require('./media').grainFn(ctx, b); // shared canvas grain (texture command) overrides the brush's own grain
+    for (let j = 0; j < bh; j++) for (let i = 0; i < bw; i++) G[j * bw + i] = gf(bx + i, by + j);
   }
   const grainMul = (i, p) => { const thr = 1 - clamp(0.3 + 0.55 * p, 0, 1); return lerp(1, smoothstep(thr - 0.15, thr + 0.15, G[i]), b.grain); };
   const base = [color.r, color.g, color.b];
@@ -399,6 +401,10 @@ function paintStrokes(ctx, b, items, color) {
         if (Ab) v = v * (1 + b.wet * 2.2 * Math.max(0, v - Ab[i]));
         Af[i] = Math.min(1, v);
       }
+    }
+    if (b.granul > 0 || b.bloom > 0) {
+      if (Af === A) Af = Float32Array.from(A);
+      require('./media').waterFx(Af, bw, bh, bx, by, b, ctx);
     }
     if (b.pattern !== 'none' || b.levels > 0 || b.dither > 0 || !b.aa) {
       if (Af === A) Af = Float32Array.from(A);

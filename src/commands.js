@@ -38,13 +38,18 @@ function target(S) {
   if (!maskMode) {
     const key = 'L' + l.id;
     const data = doc.pixels(l.id);
-    return { l, key, W, H, maskMode, ctx: { W, H, data, sel, alphaLock: isAlphaLock(l), beforeWrite: (r) => doc.touch(key, r), flatten: flat, sampleLayer: (ref) => sampleSource(S, ref, doc), signals: doc.settings.signals || {}, swatches: doc.swatches }, finish() {}, hidden: !l.visible };
+    const hk = 'H' + l.id; // paint-thickness (height) map used by the bristle / knife tools
+    const thick = {
+      read: () => { const r = doc.getRes(hk); return r ? r.data : null; },
+      write: (rect) => { if (doc.getRes(hk)) doc.touch(hk, rect); else { doc.touch(hk, rect); doc.putRes(hk, new Uint8Array(W * H), W, H); } l.thick = true; return doc.getRes(hk).data; },
+    };
+    return { l, key, W, H, maskMode, ctx: { W, H, data, sel, alphaLock: isAlphaLock(l), grain: doc.settings.canvas || null, thick, beforeWrite: (r) => doc.touch(key, r), flatten: flat, sampleLayer: (ref) => sampleSource(S, ref, doc), signals: doc.settings.signals || {}, swatches: doc.swatches }, finish() {}, hidden: !l.visible };
   }
   const key = 'M' + l.id, m = doc.maskRes(l.id), tmp = new Uint8Array(W * H * 4);
   for (let i = 0; i < W * H; i++) { const v = m.data[i]; tmp[i * 4] = tmp[i * 4 + 1] = tmp[i * 4 + 2] = v; tmp[i * 4 + 3] = 255; }
   return {
     l, key, W, H, maskMode, hidden: false,
-    ctx: { W, H, data: tmp, sel, alphaLock: false, beforeWrite: (r) => doc.touch(key, r), flatten: flat, sampleLayer: (ref) => sampleSource(S, ref, doc), signals: doc.settings.signals || {}, swatches: doc.swatches },
+    ctx: { W, H, data: tmp, sel, alphaLock: false, grain: doc.settings.canvas || null, thick: null, beforeWrite: (r) => doc.touch(key, r), flatten: flat, sampleLayer: (ref) => sampleSource(S, ref, doc), signals: doc.settings.signals || {}, swatches: doc.swatches },
     finish(bbox) { if (!bbox) return; const [x, y, w, h] = bbox; for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) m.data[j * W + i] = tmp[(j * W + i) * 4]; doc.markDirty(key); },
   };
 }
@@ -780,6 +785,7 @@ function layerCmd(S) {
       if (l.type === 'group') fail('duplicate group: not supported; group copies manually');
       const n = doc.addLayer({ name: nm, above: l.id, opacity: l.opacity, blend: l.blend, clip: l.clip, visible: l.visible });
       doc.pixels(n.id).set(doc.pixels(l.id));
+      if (l.thick) { n.thick = true; const hr = doc.getRes('H' + l.id); if (hr) doc.putRes('H' + n.id, hr.data.slice(), hr.w, hr.h); }
       if (l.hasMask) { n.hasMask = true; n.maskOn = l.maskOn; doc.putRes('M' + n.id, doc.maskRes(l.id).data.slice()); }
       return `duplicated to L${n.id}`;
     }
@@ -812,7 +818,8 @@ function layerCmd(S) {
       doc.touchAll('L' + lower.id);
       const m = l.hasMask && l.maskOn ? doc.maskRes(l.id).data : null;
       const dst = new Uint8ClampedArray(doc.pixels(lower.id).buffer, doc.pixels(lower.id).byteOffset, W * H * 4);
-      compositeLayer(dst, [0, 0, W, H], doc.pixels(l.id), W, 0, 0, { opacity: l.opacity, blend: l.blend, mask: m, maskStride: W });
+      const litSrc = l.thick ? require('./media').relight(doc, l, doc.getRes('L' + l.id), [0, 0, W, H]) : null; // merge what you see: impasto lighting is baked in
+      compositeLayer(dst, [0, 0, W, H], litSrc || doc.pixels(l.id), W, 0, 0, { opacity: l.opacity, blend: l.blend, mask: m, maskStride: W });
       doc.removeLayer(l); doc.activeId = lower.id;
       return `merged into L${lower.id}`;
     }
@@ -859,7 +866,7 @@ function maskCmd(S) {
 // ---------- canvas ----------
 function remapAll(doc, nw, nh, mapPixel, mapMask) {
   const keys = [];
-  for (const l of doc.layers) { if (l.type === 'pixel') keys.push('L' + l.id); if (l.hasMask) keys.push('M' + l.id); }
+  for (const l of doc.layers) { if (l.type === 'pixel') keys.push('L' + l.id); if (l.hasMask) keys.push('M' + l.id); if (doc.hasRes('H' + l.id)) keys.push('H' + l.id); }
   if (doc.hasRes('S')) keys.push('S');
   for (const k of keys) {
     const r = doc.getRes(k); if (!r) continue;
@@ -1007,5 +1014,6 @@ const COMMANDS = {
   undo: { fn: (S) => { const n = S.a.pos[0] ? Number(S.a.pos[0]) : 1; S.a.finish(); const r = S.doc.undo(n); return r.length ? `undid ${r.length}: ${r.join(' | ')}` : 'nothing to undo'; }, raw: true },
   redo: { fn: (S) => { const n = S.a.pos[0] ? Number(S.a.pos[0]) : 1; S.a.finish(); const r = S.doc.redo(n); return r.length ? `redid ${r.length}: ${r.join(' | ')}` : 'nothing to redo'; }, raw: true },
 };
+Object.assign(COMMANDS, require('./media').build({ parseLayerList })); // light, texture (ArtRage-style lighting + canvas)
 const ALIASES = { gen: 'generate', colordrop: 'fill', quick: 'quickshape', guides: 'guide', signals: 'signal', ctl: 'signal', deselect: ['select', 'none'], eraser: null, polyline: 'poly', circle: 'ellipse', pen: 'stroke', paint: 'stroke', bucket: 'fill', layers: ['layer', 'list'], size: null };
 module.exports = { COMMANDS, ALIASES, infoText, selBounds };

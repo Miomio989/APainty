@@ -161,6 +161,10 @@ function profile(spec) {
     fall: (t) => 1 - 0.9 * t,
     natural: (t) => (0.3 + 0.7 * smoothstep(0, 0.18, t)) * (0.35 + 0.65 * smoothstep(0, 0.28, 1 - t)),
     pulse: (t) => 0.55 + 0.45 * Math.sin(t * Math.PI * 6),
+    // Japanese "iri-nuki" (入り抜き): sharp entry, full body, long tapering exit - the typical anime line art stroke
+    nuki: (t) => (0.12 + 0.88 * Math.pow(smoothstep(0, 0.1, t), 0.7)) * (0.06 + 0.94 * Math.pow(smoothstep(0, 0.55, 1 - t), 1.3)),
+    // soft entry and exit, heavier in the middle (G-pen "kabura"-style hair strands)
+    swell: (t) => 0.2 + 0.8 * Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0, t))), 0.6),
   };
   if (named[s]) return named[s];
   const v = nums(s);

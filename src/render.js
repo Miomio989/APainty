@@ -22,6 +22,10 @@ function srcOf(doc, l, rect, opts) {
   }
   const r = doc.getRes('L' + l.id);
   if (!r) return null;
+  if (l.thick) { // ArtRage-style impasto: light the layer from its thickness map (+ shared canvas grain) at render time
+    const lit = require('./media').relight(doc, l, r, rect);
+    if (lit) return { data: lit, sw: rect[2], ox: rect[0], oy: rect[1] };
+  }
   return { data: r.data, sw: doc.width, ox: 0, oy: 0 };
 }
 function maskOf(doc, l, opts) {
