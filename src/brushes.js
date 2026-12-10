@@ -44,6 +44,7 @@ const SCHEMA = {
   seed: [N, 1, 0, 1e9, 'random seed'],
 };
 const KEYS = Object.keys(SCHEMA);
+for (const k of KEYS) { const e = SCHEMA[k]; if (e[0] === E && e.length === 4) SCHEMA[k] = [e[0], e[1], null, e[2], e[3]]; } // enum: [E, default, null, list, description]
 const P = (o) => o;
 const PRESETS = {
   round: [P({ size: 12, hardness: 1, spacing: 0.06 }), 'hard round, constant width'],

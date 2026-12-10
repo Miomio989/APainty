@@ -70,3 +70,6 @@ Canvas: `crop x y w h`, `canvassize w h [anchor=center|topleft..]`, `resize w h 
 - Text/scale check: `view` with default grid every 5th line darker; use `grid=0` for a clean look.
 - Hidden layers still receive paint (a WARN is printed). Locked layers refuse paint.
 - Max canvas 16384 px/side, 100 MP. Typical: 1024-2048 px. Large `size` + low spacing is slow; use spacing>=0.08.
+
+## Example
+`examples/sunset.apt` is a complete 46-command painting (gradients, soft clouds, chalk, bristle reflections, SVG hills, ink birds, grain): `apainty new 1200x800 bg=#10131f && apainty run examples/sunset.apt && apainty view grid=0`.

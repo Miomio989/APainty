@@ -136,3 +136,24 @@ test('CLI: layers, clipping and masks composite correctly', () => {
   assert.deepStrictEqual(pixel(f, 50, 50).slice(0, 3), [255, 255, 255]); // red clipped away outside the base
   assert.deepStrictEqual(pixel(f, 5, 55).slice(0, 3), [0, 255, 0]); // green visible where mask is white
 });
+
+test('CLI: enum brush params validate, eraser mode erases, help renders', () => {
+  const dir = tmp();
+  ap(dir, 'new', '80x40', 'bg=none');
+  assert.strictEqual(ap(dir, 'rect', '0', '0', '80', '40', 'fill=#ff0000').code, 0);
+  let r = ap(dir, 'stroke', 'pts=0,20 80,20', 'brush=round', 'mode=erase', 'size=10');
+  assert.strictEqual(r.code, 0, r.err);
+  ap(dir, 'export', 'a.png');
+  assert.strictEqual(pixel(path.join(dir, 'a.png'), 40, 20)[3], 0);
+  assert.strictEqual(pixel(path.join(dir, 'a.png'), 40, 2)[3], 255);
+  r = ap(dir, 'stroke', 'pts=0,20 80,20', 'mode=bogus');
+  assert.strictEqual(r.code, 1); assert.match(r.err, /mode/);
+  r = ap(dir, 'help', 'brushes');
+  assert.strictEqual(r.code, 0); assert.match(r.out, /watercolor/); assert.match(r.out, /hardness/);
+});
+test('example script renders without errors', () => {
+  const dir = tmp();
+  ap(dir, 'new', '1200x800', 'bg=#10131f');
+  const r = ap(dir, 'run', path.join(__dirname, '..', 'examples', 'sunset.apt'));
+  assert.strictEqual(r.code, 0, r.err);
+});

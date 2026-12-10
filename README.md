@@ -1,6 +1,6 @@
 ## Changelog
 
-- **0.1.0 (in progress)** - First implementation: zero-dependency Node.js CLI core. Foundation modules (colour parsing and RYB paint mixing, PNG decoder/encoder, baseline JPEG encoder, blend modes and layer compositor) and the project document model (layers, masks, selection, persistent patch-based undo/redo).
+- **0.1.0** - First complete implementation (Node.js >= 18, zero dependencies): persistent project with batch scripting (`run`/`-c`), 30+ brush presets and a dab-based engine (pressure, taper, grain, bristles, wet RYB colour mixing, smudge, watercolor edges, impasto relief, symmetry), layers/groups/masks/clipping with 28 blend modes, shapes, SVG paths, fill, gradients, selections, 19 filters, transforms, zoomable `view` with a labelled coordinate grid, `pick`/`palette`, patch-based undo/redo, PNG/JPG/layered-PSD export, agent manual in `docs/AGENT.md`, example script and test suite.
 
 ---
 
