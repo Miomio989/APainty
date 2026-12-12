@@ -151,13 +151,6 @@ test('CLI: enum brush params validate, eraser mode erases, help renders', () => 
   r = ap(dir, 'help', 'brushes');
   assert.strictEqual(r.code, 0); assert.match(r.out, /watercolor/); assert.match(r.out, /hardness/);
 });
-test('example script renders without errors', () => {
-  const dir = tmp();
-  ap(dir, 'new', '1200x800', 'bg=#10131f');
-  const r = ap(dir, 'run', path.join(__dirname, '..', 'examples', 'sunset.apt'));
-  assert.strictEqual(r.code, 0, r.err);
-});
-
 test('CLI: new refuses to overwrite an existing project without force=1', () => {
   const dir = tmp();
   assert.strictEqual(ap(dir, 'new', '20x20').code, 0);

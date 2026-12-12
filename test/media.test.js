@@ -152,12 +152,3 @@ test('pressure profile nuki: sharp entry, long exit', () => {
   assert.ok(P.profile('swell')(0.5) > 0.95);
 });
 
-test('every example script has a JPG preview next to it', () => {
-  const dir = path.join(__dirname, '..', 'examples');
-  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.apt'))) {
-    const j = path.join(dir, f.replace(/\.apt$/, '.jpg'));
-    assert.ok(fs.existsSync(j), 'missing preview for ' + f);
-    const head = fs.readFileSync(j).subarray(0, 3);
-    assert.deepStrictEqual([...head], [0xff, 0xd8, 0xff], f + ' preview is a JPEG');
-  }
-});

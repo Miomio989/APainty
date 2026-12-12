@@ -64,14 +64,19 @@ function brushFrom(S, skip) {
   for (const k of [...a.kv.keys()]) { if (skip && skip.includes(k)) continue; const rk = B.resolveKey(k); if (rk) { ov[rk] = a.raw(k); } }
   return B.makeBrush(name, ov, MODES, doc.settings.brushes);
 }
+/** Point transforms of the active symmetry (excluding identity). `flip` = the transform mirrors (reverses polygon winding). */
+function symTransforms(sym, W, H) {
+  if (!sym || sym.mode === 'off') return [];
+  const cx = sym.x == null ? W / 2 : sym.x, cy = sym.y == null ? H / 2 : sym.y, tfs = [];
+  if (sym.mode === 'x') tfs.push({ f: (x, y) => [2 * cx - x, y], ang: (g) => 180 - g, flip: true });
+  else if (sym.mode === 'y') tfs.push({ f: (x, y) => [x, 2 * cy - y], ang: (g) => -g, flip: true });
+  else if (sym.mode === 'xy') tfs.push({ f: (x, y) => [2 * cx - x, y], ang: (g) => 180 - g, flip: true }, { f: (x, y) => [x, 2 * cy - y], ang: (g) => -g, flip: true }, { f: (x, y) => [2 * cx - x, 2 * cy - y], ang: (g) => g + 180, flip: false });
+  else if (sym.mode === 'radial') for (let k = 1; k < sym.n; k++) { const th = (k * 2 * Math.PI) / sym.n, c = Math.cos(th), s = Math.sin(th); tfs.push({ f: (x, y) => [cx + (x - cx) * c - (y - cy) * s, cy + (x - cx) * s + (y - cy) * c], ang: (g) => g + (th * 180) / Math.PI, flip: false }); }
+  return tfs;
+}
 function symItems(items, sym, W, H) {
-  if (!sym || sym.mode === 'off') return items;
-  const cx = sym.x == null ? W / 2 : sym.x, cy = sym.y == null ? H / 2 : sym.y;
-  const tfs = [];
-  if (sym.mode === 'x') tfs.push({ f: (x, y) => [2 * cx - x, y], ang: (g) => 180 - g });
-  else if (sym.mode === 'y') tfs.push({ f: (x, y) => [x, 2 * cy - y], ang: (g) => -g });
-  else if (sym.mode === 'xy') tfs.push({ f: (x, y) => [2 * cx - x, y], ang: (g) => 180 - g }, { f: (x, y) => [x, 2 * cy - y], ang: (g) => -g }, { f: (x, y) => [2 * cx - x, 2 * cy - y], ang: (g) => g + 180 });
-  else if (sym.mode === 'radial') for (let k = 1; k < sym.n; k++) { const th = (k * 2 * Math.PI) / sym.n, c = Math.cos(th), s = Math.sin(th); tfs.push({ f: (x, y) => [cx + (x - cx) * c - (y - cy) * s, cy + (x - cx) * s + (y - cy) * c], ang: (g) => g + (th * 180) / Math.PI }); }
+  const tfs = symTransforms(sym, W, H);
+  if (!tfs.length) return items;
   const out = items.slice();
   for (const it of items) for (const tf of tfs) {
     const st = it.stroke, verts = [];
@@ -441,26 +446,33 @@ function shapeFinish(S, polys, closed) {
   if (blend !== 'normal' && !MODES.includes(blend)) fail(`bad blend '${blend}'`);
   const gtype = a.str('gtype', 'linear'), gfrom = a.list('gfrom', 2), gto = a.list('gto', 2);
   if (!fill && !stroke && !grad) fill = a.color('color', doc.tool.color || '#000000');
-  const sc = a.has('sdash') ? 0 : 0;
+  const symOpt = a.str('sym', ''), symDef = symOpt === 'off' || symOpt === 'none' ? null : doc.settings.symmetry;
   const t = target(S);
-  const sym = null;
   a.finish();
+  const tfs = symTransforms(symDef, t.W, t.H);
   let n = 0;
   if (fill || grad) {
-    const cov = R.rasterize(polys.map((p) => p.pts), t.W, t.H, rule);
-    if (cov) {
+    // the original plus one mirrored/rotated copy per symmetry transform; mirrored copies keep the winding (points reversed)
+    // and a gradient keeps its anchors (mapped through the same transform), so both halves are exact mirror images.
+    const copies = [{ f: (x, y) => [x, y], flip: false }].concat(tfs);
+    let gf = null, gt = null;
+    if (grad) { const o = R.rasterize(polys.map((p) => p.pts), t.W, t.H, rule); gf = gfrom || (o ? [o.x, o.y] : [0, 0]); gt = gto || (o ? [o.x + o.w, o.y + o.h] : [t.W, t.H]); }
+    for (const c of copies) {
+      const cp = polys.map((p) => { const q = p.pts.map(([x, y]) => c.f(x, y)); return c.flip ? q.reverse() : q; });
+      const cov = R.rasterize(cp, t.W, t.H, rule);
+      if (!cov) continue;
       let paint = fill && t.maskMode ? maskColor(fill) : fill;
-      if (grad) { paint = R.makeGradient({ stops: grad, type: gtype, from: gfrom || [cov.x, cov.y], to: gto || [cov.x + cov.w, cov.y + cov.h] }, doc.swatches); }
+      if (grad) paint = R.makeGradient({ stops: grad, type: gtype, from: c.f(gf[0], gf[1]), to: c.f(gt[0], gt[1]) }, doc.swatches);
       R.paintCoverage(t.ctx, cov, paint, { opacity, blend, erase }); t.finish([cov.x, cov.y, cov.w, cov.h]); n++;
     }
   }
   if (stroke) {
     const b = B.makeBrush('pen', { size: sw, hardness: 1, spacing: 0.05, opacity }, MODES);
-    const items = polys.map((p) => ({ stroke: new P.Stroke(closed ? p.pts.concat([p.pts[0]]).map((q) => ({ x: q[0], y: q[1], p: NaN })) : p.pts.map((q) => ({ x: q[0], y: q[1], p: NaN })), { defaultP: 1 }) }));
+    const items = symItems(polys.map((p) => ({ stroke: new P.Stroke(closed ? p.pts.concat([p.pts[0]]).map((q) => ({ x: q[0], y: q[1], p: NaN })) : p.pts.map((q) => ({ x: q[0], y: q[1], p: NaN })), { defaultP: 1 }) })), symDef, t.W, t.H);
     const res = E.paintStrokes(t.ctx, Object.assign(b, { blend, mode: erase ? 'erase' : 'paint' }), items, t.maskMode ? maskColor(stroke) : stroke);
     t.finish(res.bbox); n++;
   }
-  return `${a.name} L${t.l.id} ok`;
+  return `${a.name} L${t.l.id} ok${tfs.length ? ' (symmetry)' : ''}`;
 }
 function rectCmd(S) {
   const { a } = S;

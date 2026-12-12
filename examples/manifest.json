@@ -1,0 +1,26 @@
+{
+  "format": 1,
+  "examples": [
+    {
+      "id": "alice",
+      "title": "Alice - anime",
+      "size": "800x1000",
+      "bg": "#f4e6f4",
+      "brief": "A simple but accurate image of a character in anime style: Alice (as in Alice in Wonderland) as a cute anime character, NOT in Disney stylistics."
+    },
+    {
+      "id": "elf",
+      "title": "Elf - cartoon semi-realism",
+      "size": "900x1200",
+      "bg": "#16261f",
+      "brief": "Semirealistic, cartoonish (Clash of Clans / Zynga style) female elf with blonde hair in two braids and thick bangs, a silver circlet with a glossy transparent blue cabochon, a white dress with laces, gloves and white boots with golden elven-style trims."
+    },
+    {
+      "id": "demon",
+      "title": "Demon - stylised (WoW)",
+      "size": "1000x1100",
+      "bg": "#1a0a0c",
+      "brief": "Stylised (World of Warcraft style) demon with large curved horns, a bull's head, vivid-red scaly skin and leather wings; exaggerated muscles and anatomical details."
+    }
+  ]
+}

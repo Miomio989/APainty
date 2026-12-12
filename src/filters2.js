@@ -4,7 +4,7 @@
 const { fail, clamp, lerp, smoothstep, mulberry32, vnoise, fbm } = require('./util');
 const { rgb2hsl, hsl2rgb, lum } = require('./color');
 const raster = () => require('./raster');
-const NAMES = ['colorbalance', 'recolor', 'bloom', 'glitch', 'halftone', 'chroma', 'zoomblur', 'spinblur', 'twirl', 'bulge', 'perlin'];
+const NAMES = ['colorbalance', 'recolor', 'bloom', 'glitch', 'halftone', 'chroma', 'zoomblur', 'spinblur', 'twirl', 'bulge', 'perlin', 'scales'];
 
 /** premultiplied float RGBA (rgb 0..255 * a, a 0..1) nearest/bilinear sampling */
 function bil(f, w, h, x, y, o) {
@@ -179,6 +179,45 @@ function run(name, src, w, h, a, swatches) {
         bil(P, w, h, sx, sy, o); O[q] = o[0]; O[q + 1] = o[1]; O[q + 2] = o[2]; O[q + 3] = o[3];
       }
       return R.fromPremul(O, w, h);
+    }
+    case 'scales': {
+      // procedural overlapping scales (fish-scale / dragon-hide / shingles), written as an opaque neutral-grey relief for a
+      // blend=overlay|soft-light|multiply layer: each scale is a lit dome, the free edge is rimmed, the scale above casts a
+      // shadow on the one below, optional per-scale tone variation.
+      const sz = a.num('size', 18, 3, 400), asp = a.num('aspect', 0.9, 0.3, 2), ang = (a.num('angle', 0, -360, 360) * Math.PI) / 180, amt = a.num('amount', 0.8, 0, 1.5);
+      const vary = a.num('vary', 0.12, 0, 1), seed = Math.floor(a.num('seed', 1)), ld = (a.num('dir', 135, -360, 360) * Math.PI) / 180, edge = a.num('edge', 1, 0, 3);
+      const wob = a.num('wobble', 0, 0, 1);
+      const R0 = sz / 2, rh = R0 * asp, ca = Math.cos(ang), sa = Math.sin(ang);
+      const lx = Math.cos(ld), ly = -Math.sin(ld), lz = 0.75, ll = Math.hypot(lx, ly, lz), Lx = lx / ll, Ly = ly / ll, Lz = lz / ll;
+      const hash = (i, j) => { let x = (Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(seed, 1442695041)) | 0; x = Math.imul(x ^ (x >>> 13), 1274126177); return ((x ^ (x >>> 16)) >>> 0) / 4294967296; };
+      const centre = (r, u) => { const off = r & 1 ? R0 : 0, c = Math.round((u - off) / sz); return [c * sz + off + (wob ? (hash(r, c) - 0.5) * wob * R0 * 0.5 : 0), r * rh, c]; };
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const o = (y * w + x) * 4, u = x * ca + y * sa, v = -x * sa + y * ca;
+        let hit = null;
+        for (let r = Math.floor((v - R0) / rh); r <= Math.floor((v + R0) / rh) + 1 && !hit; r++) {
+          for (const du of [0, -R0, R0]) { // the nearest centre of that row, plus its neighbours (rows are offset by half a scale)
+            const [cu, cv, c] = centre(r, u + du);
+            const d = Math.hypot(u - cu, v - cv);
+            if (d < R0) { hit = { r, cu, cv, c, d }; break; }
+          }
+        }
+        let val = 0.5;
+        if (hit) {
+          const nx = (u - hit.cu) / R0, ny = (v - hit.cv) / R0, d = hit.d / R0, nz = Math.sqrt(Math.max(0, 1 - d * d)) * 0.8 + 0.2;
+          // rotate the surface normal back to screen space for lighting
+          const sx = nx * ca - ny * sa, sy = nx * sa + ny * ca, nl = Math.hypot(sx, sy, nz);
+          const lit = (sx * Lx + sy * Ly + nz * Lz) / nl;
+          const rim = smoothstep(0.62, 1, d) * (ny > -0.2 ? 1 : 0.25) * edge;
+          // shadow cast by the scales of the row above onto this one
+          let occ = 0;
+          for (const du of [-R0, 0, R0]) { const [cu, cv] = centre(hit.r - 1, u + du); const dd = Math.hypot(u - cu, v - cv) / R0; if (dd >= 1) occ = Math.max(occ, 1 - smoothstep(1, 1.45, dd)); }
+          const spec = Math.pow(Math.max(0, lit - 0.72) / 0.28, 2.2);
+          val = 0.5 + amt * (0.62 * (lit - 0.62) - 0.5 * rim - 0.42 * occ * edge + 0.28 * spec) + (hash(hit.r, hit.c) - 0.5) * vary * amt;
+        }
+        const g = clamp(val, 0, 1) * 255;
+        out[o] = out[o + 1] = out[o + 2] = g; out[o + 3] = 255;
+      }
+      return out;
     }
     case 'perlin': {
       const amt = a.num('amount', 40, 0, 255), sc = a.num('scale', 30, 1, 2000), oct = Math.round(a.num('octaves', 3, 1, 8)), seed = a.num('seed', 1), mono = a.bool('mono', true), og = a.origin || [0, 0];
