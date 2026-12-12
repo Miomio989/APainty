@@ -26,7 +26,10 @@
       "title": "Demon - stylised (WoW)",
       "size": "1000x1100",
       "bg": "#1a0a0c",
-      "brief": "Stylised (World of Warcraft style) demon with large curved horns, a bull's head, vivid-red scaly skin and leather wings; exaggerated muscles and anatomical details."
+      "brief": "Stylised (World of Warcraft style) demon with large curved horns, a bull's head, vivid-red scaly skin and leather wings; exaggerated muscles and anatomical details.",
+      "iteration": "0.5",
+      "madeWith": "0.5.0",
+      "script": "f060ebfb1220"
     }
   ]
 }
