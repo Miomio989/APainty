@@ -16,5 +16,5 @@ The overall purpose of this software is to solve the problem of difference betwe
 **Examples:** the examples are to be remade with each new major update iteration (with deletion of their old versions). For each example, a single JPG image is stored to track the development progress.
 1. A simple but accurate depiction of a character in anime style, Alice (as in "Alice in Wonderland" but NOT in Disney stylistics, but as a cute anime character).
 2. A semirealistic, cartoonish (as in "Clash of Clans" or Zynga's games) female elf with blonde hair in two braids and with thick bangs, wearing a silver circlet with a glossy transparent blue cabochon, a white dress with laces, gloves and white boots with golden elven-style trims.
-3. A stylized (as in World of Warcraft game) demon with large curbed horns, bull's head, vivid-red skin with scales and leather wings; his muscles and other anatomical details are exaggerated.
+3. A stylized (as in World of Warcraft game) demon with large curvd horns, bull's head, vivid-red skin with scales and leather wings; his muscles and other anatomical details are exaggerated.
 Do not spend too much of time on those samples: focus on the accurate and clean representation, rather than developing in-depth. The examples are to show minimal bare capabilities at well-crafted and accurate imagery.
