@@ -185,5 +185,5 @@ strands layer=BackHair guides="300,210 258,420 232,640 246,830|400,175 384,420 3
 strands layer=SideLocks guides="262,440 244,560 246,700 262,815|538,440 556,560 554,700 538,815" count=150 spread=17 wmax=1.8 alpha=.55 var=.12 seed=12 sheen="254,520,26,70|546,520,26,70"
 strands layer=HairTop guides="402,196 340,226 290,300 262,430|398,196 460,226 510,300 538,430|402,206 360,250 322,322 300,436|398,206 440,250 478,322 500,436|402,200 376,260 356,326 348,408|398,200 424,260 444,326 452,408|402,192 310,250 262,350 246,470|398,192 490,250 538,350 554,470" count=300 spread=14 wmax=1.9 alpha=.5 var=.12 converge=.5 seed=13 sheen="400,300,150,22" sheenamt=.7
 castshadow from=HairTop onto=Face dir=100 dist=24 blur=9 contact=3 opacity=.55
-castshadow from=Face onto=Neck dir=100 dist=36 blur=16 opacity=.7
+castshadow from=Face onto=Neck dir=100 dist=36 blur=16 opacity=.7 sat=-.5 dark=.3
 castshadow from=Collar onto=Neck dir=100 dist=12 blur=6 opacity=.5

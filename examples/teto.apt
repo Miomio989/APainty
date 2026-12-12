@@ -66,7 +66,6 @@ brush soft color=#a8705e size=22 opacity=0.22
 stroke pts="544,520 540,556 543,580"
 brush soft color=#fff1e2 size=14 opacity=0.28
 dot 568,568
-stroke pts="571,520 570,548"
 brush soft color=#7a4034 size=10 opacity=0.7
 dot 550,590 ; dot 582,590
 brush maru color=#8a4f43 size=2 opacity=0.6
@@ -88,12 +87,12 @@ brush size=70 opacity=0.3
 dot 612,404
 brush size=34 opacity=0.35
 dot 584,686 ; dot 566,572
-layer new name="Under eye" blend=multiply opacity=0.5
+layer new name="Under eye" blend=multiply opacity=0.2
 brush soft color=#b9786a size=38 opacity=0.35
 stroke pts="478,520 520,524"
 stroke pts="612,524 654,520"
 brush size=60 opacity=0.25
-stroke pts="440,560 450,620 486,668"
+stroke pts="436,560 446,620 480,664"
 
 layer new name=ScleraL
 shape d="M 541 488 C 524 442 487 440 457 480 C 484 508 517 510 541 488 Z" gradient="#f6f1ee #d4c9c6" gtype=linear gfrom=499,442 gto=499,526
