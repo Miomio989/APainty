@@ -60,7 +60,10 @@ function helpText(topic) {
   txt = txt.replace('{{BRUSHES}}', brushList()).replace('{{BRUSHPARAMS}}', params()).replace('{{BLENDS}}', MODES.join(' ')).replace('{{FILTERS}}', R.FILTERS.join(' '));
   if (!topic) return txt;
   const secs = txt.split(/\n(?=## )/);
-  const hit = secs.filter((s) => s.split('\n')[0].toLowerCase().includes(topic.toLowerCase()));
+  const tl = topic.toLowerCase(), title = (s) => s.split('\n')[0].toLowerCase();
+  // a section whose title has a word starting with the topic wins (`help form` -> form shading, not 'trans-form-s'); else any substring
+  const byWord = secs.filter((s) => title(s).replace(/^##\s*/, '').split(/[^a-z0-9]+/).some((w) => w.startsWith(tl)));
+  const hit = byWord.length ? byWord : secs.filter((s) => title(s).includes(tl));
   return hit.length ? hit.join('\n') : `no help topic '${topic}'. topics: ${secs.slice(1).map((s) => s.split('\n')[0].replace('## ', '').split(' ')[0].toLowerCase()).join(', ')}`;
 }
 function guardOverwrite(dir, force) {

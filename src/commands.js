@@ -1028,5 +1028,6 @@ const COMMANDS = {
 };
 Object.assign(COMMANDS, require('./media').build({ parseLayerList })); // light, texture (ArtRage-style lighting + canvas)
 Object.assign(COMMANDS, require('./anime').build({ target, commitRegion, parseLayerList })); // celshade, rimlight, lineart, eye, animesetup (Pixiv-style toolkit)
+Object.assign(COMMANDS, require('./form').build({ parseLayerList })); // form: volumetric shading of a flat silhouette (0.6)
 const ALIASES = { gen: 'generate', colordrop: 'fill', quick: 'quickshape', guides: 'guide', signals: 'signal', ctl: 'signal', deselect: ['select', 'none'], eraser: null, polyline: 'poly', circle: 'ellipse', pen: 'stroke', paint: 'stroke', bucket: 'fill', layers: ['layer', 'list'], size: null };
 module.exports = { COMMANDS, ALIASES, infoText, selBounds };
