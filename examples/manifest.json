@@ -6,7 +6,10 @@
       "title": "Alice - anime",
       "size": "800x1000",
       "bg": "#f4e6f4",
-      "brief": "A simple but accurate image of a character in anime style: Alice (as in Alice in Wonderland) as a cute anime character, NOT in Disney stylistics."
+      "brief": "A simple but accurate image of a character in anime style: Alice (as in Alice in Wonderland) as a cute anime character, NOT in Disney stylistics.",
+      "iteration": "0.5",
+      "madeWith": "0.5.0",
+      "script": "37fef0304ba1"
     },
     {
       "id": "elf",

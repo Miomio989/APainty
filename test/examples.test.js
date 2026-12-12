@@ -23,7 +23,7 @@ test('iteration = 0.MINOR before 1.0, MAJOR afterwards', () => {
 
 test('render replaces the single JPG, stamps the manifest; edits are detected; a new iteration makes it stale', () => {
   const dir = mk(), quiet = () => {};
-  assert.strictEqual(ex.status(dir, '0.5.0').items[0].state, 'pending');
+  assert.strictEqual(ex.status(dir, '0.5.0').items[0].state, 'unrendered');
   assert.strictEqual(ex.render(dir, [], '0.5.0', quiet), 0);
   assert.deepStrictEqual(ex.check(dir, '0.5.0'), []);
   assert.strictEqual(ex.status(dir, '0.5.0').items[0].state, 'current');
