@@ -1031,5 +1031,7 @@ Object.assign(COMMANDS, require('./anime').build({ target, commitRegion, parseLa
 Object.assign(COMMANDS, require('./form').build({ parseLayerList })); // form: volumetric shading of a flat silhouette (0.6)
 Object.assign(COMMANDS, require('./strands').build({ parseLayerList })); // strands: procedural hair / fur / fibre strands (0.7)
 Object.assign(COMMANDS, require('./depth').build({ parseLayerList })); // castshadow, dof: layers placed in one space (0.7)
+Object.assign(COMMANDS, require('./sweep').build()); // tube, coil, braid: z-buffered sweep solids (0.8)
+Object.assign(COMMANDS, require('./face').build()); // face: head proportion landmarks + construction overlay (0.8)
 const ALIASES = { gen: 'generate', colordrop: 'fill', quick: 'quickshape', guides: 'guide', signals: 'signal', ctl: 'signal', deselect: ['select', 'none'], eraser: null, polyline: 'poly', circle: 'ellipse', pen: 'stroke', paint: 'stroke', bucket: 'fill', layers: ['layer', 'list'], size: null };
 module.exports = { COMMANDS, ALIASES, infoText, selBounds };
