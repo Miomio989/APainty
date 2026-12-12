@@ -105,3 +105,24 @@ test('form: steps= makes hard bands, spec= adds a highlight layer, src= unites s
   const u = s.ap('form', 'layer=Ball', 'src=Ball,Background', 'round=30');
   assert.strictEqual(u.code, 0, u.out + u.err);
 });
+
+test('form: result does not depend on canvas size or position (works on the padded bounding box only)', () => {
+  const a = session('260x260'), b = session('600x500');
+  const run = (s, cx, cy) => { s.script(`layer new name=Ball\nellipse ${cx} ${cy} 60 50 fill=#d8443a\nform round=60 spec=.5 steps=0`); return s.img(); };
+  const ia = run(a, 100, 100), ib = run(b, 300, 250);
+  for (let y = 30; y < 170; y += 3) for (let x = 20; x < 180; x += 3) {
+    const pa = a.px(ia, x, y), pb = b.px(ib, x + 200, y + 150);
+    for (let k = 0; k < 3; k++) assert.ok(Math.abs(pa[k] - pb[k]) <= 1, `pixel ${x},${y} channel ${k}: ${pa[k]} vs ${pb[k]}`);
+  }
+});
+
+test('form: a shape cut off by the canvas border is not rounded off there (only real silhouette edges turn away)', () => {
+  const s = session();
+  s.script('layer new name=Slab\nrect -40 -40 140 140 fill=#40a060');
+  const flat = s.img();
+  s.ap('form', 'round=50', 'elev=40', 'edge=0.3');
+  const im = s.img();
+  const d = (x, y) => Math.abs(lum(s.px(im, x, y)) - lum(s.px(flat, x, y)));
+  assert.ok(d(1, 50) < 4 && d(50, 1) < 4, 'border pixels stay flat');
+  assert.ok(d(97, 50) > 15 || d(50, 97) > 15, 'the real edge (bottom/right) is shaded');
+});

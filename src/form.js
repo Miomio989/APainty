@@ -66,7 +66,7 @@ function inflate(A, w, h, o) {
     const m = clamp(M[i], 1.5, o.round), t = Math.min(1, d[i] / m);
     H[i] = o.depth * m * Math.sqrt(Math.max(0, 1 - (1 - t) * (1 - t)));
   }
-  if (o.bump > 0) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (inside[i]) H[i] += o.bump * Math.min(M[i], o.round) * (fbm(x / o.bscale, y / o.bscale, o.seed, 3) - 0.5) * 1.6; }
+  if (o.bump > 0) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (inside[i]) H[i] += o.bump * Math.min(M[i], o.round) * (fbm((x + o.ox) / o.bscale, (y + o.oy) / o.bscale, o.seed, 3) - 0.5) * 1.6; }
   const sm = Math.max(1, Math.round(o.smooth)), Hs = E().boxBlur(H, w, h, sm, 2);
   const nx = new Float32Array(N), ny = new Float32Array(N), nz = new Float32Array(N);
   for (let y = 0; y < h; y++) {
@@ -111,17 +111,21 @@ function build(hp) {
     a.finish();
 
     const src = doc.pixels(l.id);
-    let sil = src, any = false;
+    let sil = src;
     if (srcS) sil = flatten(doc, [0, 0, W, H], { only: new Set(parseLayerList(doc, srcS).map((x) => x.id)) }).data;
-    const A = new Float32Array(N);
-    for (let i = 0; i < N; i++) { A[i] = sil[i * 4 + 3] / 255; if (A[i] > 0.01) any = true; }
-    if (!any) fail(`form: ${srcS ? 'src layers are' : `layer L${l.id} is`} empty - paint the flat shape first`);
-    const { nx, ny, nz, d, M } = inflate(A, W, H, { round, depth, smooth, bump, bscale, seed });
+    // work on the silhouette's bounding box only (+ margin for the filters); shapes touching the canvas border keep that border (not an edge)
+    let x0 = W, y0 = H, x1 = -1, y1 = -1;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (sil[(y * W + x) * 4 + 3] > 2) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (x1 < 0) fail(`form: ${srcS ? 'src layers are' : `layer L${l.id} is`} empty - paint the flat shape first`);
+    const mg = Math.ceil(smooth * 2) + 4, bx = Math.max(0, x0 - mg), by = Math.max(0, y0 - mg), bw = Math.min(W, x1 + 1 + mg) - bx, bh = Math.min(H, y1 + 1 + mg) - by, NB = bw * bh;
+    const A = new Float32Array(NB), fidx = (i) => (by + ((i / bw) | 0)) * W + bx + (i % bw); // sub index -> canvas index
+    for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) A[y * bw + x] = sil[((by + y) * W + bx + x) * 4 + 3] / 255;
+    const { nx, ny, nz, d, M } = inflate(A, bw, bh, { round, depth, smooth, bump, bscale, seed, ox: bx, oy: by });
 
     const az = (dir * Math.PI) / 180, ce = Math.cos((elev * Math.PI) / 180), Lx = Math.cos(az) * ce, Ly = -Math.sin(az) * ce, Lz = Math.sin((elev * Math.PI) / 180);
     let hx = Lx, hy = Ly, hz = Lz + 1; const hl = Math.hypot(hx, hy, hz); hx /= hl; hy /= hl; hz /= hl; // Blinn half vector (viewer on +z)
-    const sa = new Float32Array(N), la = new Float32Array(N), pa = new Float32Array(N), bo = new Float32Array(N);
-    for (let i = 0; i < N; i++) {
+    const sa = new Float32Array(NB), la = new Float32Array(NB), pa = new Float32Array(NB), bo = new Float32Array(NB);
+    for (let i = 0; i < NB; i++) {
       if (A[i] < 0.01) continue;
       const lam = nx[i] * Lx + ny[i] * Ly + nz[i] * Lz;
       let s = clamp((thresh - lam) / (thresh + 0.6), 0, 1);
@@ -138,17 +142,17 @@ function build(hp) {
       sa[i] = band(s, steps, soft) * shadeK * keep; la[i] = band(lt, steps, soft) * lightK * (1 - s) * keep;
       if (specK > 0) { const nh = Math.max(0, nx[i] * hx + ny[i] * hy + nz[i] * hz); pa[i] = clamp(smoothstep(0.35, 0.8, Math.pow(nh, gloss * 0.15)) * specK, 0, 1) * (1 - 0.6 * s) * keep; }
     }
-    const blurIf = (arr) => { if (blur <= 0 && !steps) return arr; const b = E().boxBlur(arr, W, H, Math.max(1, Math.round(blur || 1)), steps ? 1 : 2); for (let i = 0; i < N; i++) if (A[i] < 0.01) b[i] = 0; return b; };
+    const blurIf = (arr) => { if (blur <= 0 && !steps) return arr; const b = E().boxBlur(arr, bw, bh, Math.max(1, Math.round(blur || 1)), steps ? 1 : 2); for (let i = 0; i < NB; i++) if (A[i] < 0.01) b[i] = 0; return b; };
     const SA = blurIf(sa), LA = blurIf(la), PA = blurIf(pa), sel = doc.selection();
 
     let prev = l; const made = [];
     const mk = (suffix, blendMode) => { const n = doc.addLayer({ name: `${name} ${suffix}`, blend: blendMode, clip, above: prev.id }); prev = n; made.push(`L${n.id} ${suffix}`); return doc.pixels(n.id); };
-    const put = (out, i, r, g, b, al) => { if (al <= 0.003) return; if (sel) al *= sel[i] / 255; if (!clip) al *= A[i]; if (al <= 0.003) return; const o = i * 4; out[o] = r; out[o + 1] = g; out[o + 2] = b; out[o + 3] = Math.round(clamp(al, 0, 1) * 255); };
+    const put = (out, i, r, g, b, al) => { if (al <= 0.003) return; const fi = fidx(i); if (sel) al *= sel[fi] / 255; if (!clip) al *= A[i]; if (al <= 0.003) return; const o = fi * 4; out[o] = r; out[o + 1] = g; out[o + 2] = b; out[o + 3] = Math.round(clamp(al, 0, 1) * 255); };
     if (only.has('shade')) {
       const out = mk('shade', 'normal');
-      for (let i = 0; i < N; i++) {
+      for (let i = 0; i < NB; i++) {
         const al = SA[i]; if (al <= 0.003) continue;
-        const o = i * 4, br = src[o], bg = src[o + 1], bb = src[o + 2];
+        const o = fidx(i) * 4, br = src[o], bg = src[o + 1], bb = src[o + 2];
         let c;
         if (tint) c = [(br * tint.r) / 255, (bg * tint.g) / 255, (bb * tint.b) / 255];
         else if (mode === 'tint') c = [br * 0.62, bg * 0.6, bb * 0.7];
@@ -160,16 +164,16 @@ function build(hp) {
     }
     if (only.has('light')) {
       const out = mk('light', 'normal');
-      for (let i = 0; i < N; i++) {
+      for (let i = 0; i < NB; i++) {
         const al = LA[i]; if (al <= 0.003) continue;
-        const o = i * 4, q = rgb2hsl(src[o], src[o + 1], src[o + 2]);
+        const o = fidx(i) * 4, q = rgb2hsl(src[o], src[o + 1], src[o + 2]);
         const c = lcol ? [lcol.r, lcol.g, lcol.b] : hsl2rgb(pullHue(q[0], lhue, lshift), clamp(q[1] * 1.04, 0, 1), clamp(q[2] + (1 - q[2]) * lift * smoothstep(0.05, 0.4, q[2]), 0, 1));
         put(out, i, c[0], c[1], c[2], al);
       }
     }
     if (only.has('spec') && specK > 0) {
       const out = mk('spec', 'normal');
-      for (let i = 0; i < N; i++) { if (PA[i] > 0.003) put(out, i, specCol.r, specCol.g, specCol.b, PA[i]); }
+      for (let i = 0; i < NB; i++) { if (PA[i] > 0.003) put(out, i, specCol.r, specCol.g, specCol.b, PA[i]); }
     }
     if (!made.length) fail('form: nothing to create (parts= is empty)');
     return `form on L${l.id}: ${made.join(', ')} (light from ${dir}deg elev ${elev}, round ${round.toFixed(1)}px${steps ? `, ${steps} bands` : ', smooth'}${clip ? ', clipped' : ''})`;
