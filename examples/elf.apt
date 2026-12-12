@@ -1,7 +1,8 @@
-// APainty 0.5 example 2/3 - "Elf": semi-realistic cartoon style (Clash of Clans / Zynga look): chunky proportions, dark
-// outlines, saturated glossy gradients (900x1200, bg #16261f). Made for iteration 0.5.
+// APainty 0.6 example 2/3 - "Elf": semi-realistic cartoon style (Clash of Clans / Zynga look): chunky proportions, dark
+// outlines, saturated glossy gradients (900x1200, bg #16261f). Made for iteration 0.6.
 // Front view, so the body is drawn once with `symmetry x` (0.5: symmetry now covers filled shapes, outlines + gradients).
 // The scalloped lace hem and the plaits were laid out numerically; everything else is hand-placed.
+// 0.6: Every flat colour layer is rounded with `form` (cool-tinted white cloth, glossy braids, polished metal, gem highlight) under the hand-painted detail.
 
 // ---------------------------------------------------------------- forest glow, ground shadow, fireflies
 layer select Background

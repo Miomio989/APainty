@@ -1,6 +1,7 @@
-// APainty 0.5 example 1/3 - "Alice": a cute anime character (800x1000, bg #f4e6f4). Made for iteration 0.5.
+// APainty 0.6 example 1/3 - "Alice": a cute anime character (800x1000, bg #f4e6f4). Made for iteration 0.6.
 // Pipeline: pastel backdrop -> flat shapes with coloured outlines (one layer per material) -> clipped cel-shade layers
 // -> procedural eyes -> front hair + Alice band -> highlights. Symmetric parts are drawn once with `symmetry x`.
+// 0.6: Base colour layers are rounded with `form` (round dome face, puffy sleeves, glossy stepped hair bands, satin ribbon); hand-drawn cel shades sit on top.
 
 // ---------------------------------------------------------------- backdrop: Wonderland pastel, bokeh, card suits
 layer select Background

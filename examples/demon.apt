@@ -1,7 +1,8 @@
-// APainty 0.5 example 3/3 - "Demon": stylised World-of-Warcraft look - exaggerated anatomy, chunky silhouette, saturated skin
-// with crisp anatomy shadows + soft highlights, rim light, procedural dragon scales (1000x1100, bg #1a0a0c). Made for iteration 0.5.
+// APainty 0.6 example 3/3 - "Demon": stylised World-of-Warcraft look - exaggerated anatomy, chunky silhouette, saturated skin
+// with crisp anatomy shadows + soft highlights, rim light, procedural dragon scales (1000x1100, bg #1a0a0c). Made for iteration 0.6.
 // Front view: everything symmetric is drawn once under `symmetry x` (shapes, gradients, outlines and strokes are mirrored).
 // The horn sweeps (tapered curve + ridges) were computed numerically; the anatomy is hand-placed.
+// 0.6: Skin, wings, head, muzzle and horns are inflated with `form` (warm bounce light, tube-shaded glossy horns) under the hand-painted anatomy.
 
 // ---------------------------------------------------------------- hellish backdrop
 layer select Background
@@ -70,6 +71,7 @@ layer new name=Wings
 symmetry x
 shape d="M 380 610 C 300 470 180 300 70 170 C 50 260 20 340 -10 420 Q 80 500 40 640 Q 120 680 150 800 Q 220 790 280 860 Q 340 840 380 780 Z" gradient="#c4412c #8a1a20:0.5 #4c0a16" gtype=linear gfrom=380,620 gto=0,430 stroke=#2a0608 sw=3
 symmetry off
+form round=60 inset=2 elev=42 dark=.45 shift=.05 sat=.1 light=.45 bounce=.4
 layer new name="Wing leather" blend=overlay clip=1 opacity=0.4
 filter clouds scale=90 octaves=4 stops="#303030 #ffffff" contrast=1.8 seed=4
 layer new name="Wing glow" blend=screen clip=1 opacity=0.5
@@ -113,6 +115,7 @@ symmetry x
 shape d="M 410 336 C 372 318 322 316 268 336 C 296 364 346 386 408 374 Z" gradient="#e0362a #8a1018" gtype=linear gfrom=268,336 gto=408,374 stroke=#3a060c sw=3
 shape d="M 396 344 C 366 332 330 332 296 344 C 318 362 354 372 394 366 Z" fill=#7a0e18
 symmetry off
+form round=18 inset=2 elev=45 dark=.4 shift=.04 sat=.1
 
 // ---------------------------------------------------------------- body: torso, neck, arms (one skin layer, so shading + scales clip to it)
 layer new name=Skin
@@ -120,6 +123,7 @@ shape d="M 424 470 L 576 470 C 600 520 650 550 722 584 C 760 600 770 640 750 700
 symmetry x
 shape d="M 290 586 C 230 556 160 588 150 670 C 142 730 160 780 172 830 C 150 880 140 940 150 1000 C 154 1050 160 1080 168 1100 L 300 1100 C 330 1060 332 1000 318 950 C 330 900 336 860 322 820 C 330 770 340 720 322 660 C 316 620 312 600 290 586 Z" gradient="#ff5a30 #d01e1e:0.5 #8c0e16" gtype=linear gfrom=200,560 gto=260,1090 stroke=#3a060c sw=3.5
 symmetry off
+form round=140 inset=3 elev=40 dark=.45 shift=.05 sat=.15 light=.65 lhue=40 lshift=.25 bounce=.5 edge=.2
 layer new name="Muscle shadow" clip=1
 symmetry x
 shape d="M 500 774 C 470 794 418 794 368 758 C 354 744 348 728 346 712 C 380 750 436 768 500 756 Z" fill=#4a0610 opacity=0.85
@@ -192,6 +196,7 @@ ellipse 510 1062 5 6 fill=#ffd070
 // ---------------------------------------------------------------- bull head
 layer new name=Head
 shape d="M 500 244 C 440 244 392 276 388 330 C 384 380 410 410 424 440 C 428 462 436 486 456 504 C 480 520 520 520 544 504 C 564 486 572 462 576 440 C 590 410 616 380 612 330 C 608 276 560 244 500 244 Z" gradient="#ff5a30 #d01e1e:0.5 #94101a" gtype=linear gfrom=500,244 gto=500,520 stroke=#3a060c sw=3.5
+form round=100 inset=2.5 elev=42 dark=.42 shift=.04 sat=.12 light=.6 lhue=40 lshift=.2 bounce=.4 spec=.25 gloss=30
 layer new name="Head shade" clip=1
 symmetry x
 shape d="M 388 330 C 384 380 410 410 424 440 C 428 462 436 486 456 504 L 470 508 C 440 470 430 430 418 400 C 404 370 404 344 410 322 Z" fill=#6a0a14 opacity=0.7
@@ -218,6 +223,7 @@ symmetry off
 shape d="M 500 508 m -11 0 a 11 14 0 1 0 22 0 a 11 14 0 1 0 -22 0" stroke=#f2c14a sw=5.5
 brush maru color=#3a060c size=4
 stroke pts="456,506 480,516 500,518 520,516 544,506" p=swell
+form round=30 inset=2 elev=42 dark=.35 spec=.4 gloss=40 light=.35
 
 // ---------------------------------------------------------------- horns
 layer new name=Horns
@@ -236,6 +242,7 @@ line "229,130 210,126"
 brush hardair color=#c9a470 size=5 opacity=0.75
 stroke pts="415,265 410,264 405,262 400,260 394,259 389,257 383,255 377,253 371,252 366,250 360,249 355,248 349,246 344,245 338,244 333,244 328,243 323,242 319,241 314,241 310,240 306,239 303,238 299,237 296,236 293,235 289,234 286,232 283,230 280,229 276,227 273,225 271,223 268,221 265,219 262,217 260,215 258,213 255,210 253,208 251,205 249,203 247,200 245,197 243,193 241,190 239,187 238,183 236,180 235,176 234,173 233,169 232,166 231,163 230,159 230,156 230,152 229,149 229,145 229,141 229,137 229,133 230,130 230,126 231,122 231,118 232,115 233,111 234,107 235,103 237,99 239,95 241,90 243,86 245,82"
 symmetry off
+form round=26 inset=2 elev=45 dark=.5 shift=.04 sat=.05 spec=.65 gloss=45 light=.5 lhue=38 lshift=.1
 
 // ---------------------------------------------------------------- eyes: glowing, angry; heavy brow
 layer new name=Eyes
