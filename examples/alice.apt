@@ -1,0 +1,189 @@
+// APainty 0.7 example 1/4 - "Alice": a cute anime character (800x1000, bg #f4e6f4). Made for iteration 0.7.
+// Pipeline: pastel backdrop -> flat shapes with coloured outlines (one layer per material) -> clipped cel-shade layers
+// -> procedural eyes -> front hair + Alice band -> highlights. Symmetric parts are drawn once with `symmetry x`.
+// 0.6: base colour layers are rounded with `form`; hand-drawn cel shades sit on top.
+// 0.7: hair gets real fibre structure with `strands` (+ a glossy sheen band), the bangs / chin / locks throw `castshadow`s onto skin, skin uses `form sss=`.
+
+// ---------------------------------------------------------------- backdrop: Wonderland pastel, bokeh, card suits
+layer select Background
+gradient type=linear from=0,0 to=0,1000 stops="#b9e5f3 #dfeefa:0.5 #fbe1ec"
+layer new name=Bokeh blend=screen
+brush soft color=#ffffff opacity=0.5
+brush size=170
+dot 110,190
+brush size=110
+dot 700,150
+brush size=240
+dot 720,560
+brush size=90
+dot 80,610
+brush size=140
+dot 650,860
+brush size=70
+dot 150,820
+layer new name=Cards opacity=0.55
+shape d="M 95 414 C 47 377 68 342 95 366 C 122 342 143 377 95 414 Z" fill=#ff8fae
+shape d="M 700 356 C 664 328 680 302 700 319 C 720 302 736 328 700 356 Z" fill=#ff8fae
+shape d="M 110 902 C 79 877 93 855 110 871 C 127 855 141 877 110 902 Z" fill=#ff8fae
+polygon pts="700,640 724,678 700,716 676,678" fill=#ff8fae
+polygon pts="92,120 108,146 92,172 76,146" fill=#ff8fae
+shape d="M 690 120 L 705 150 L 690 180 L 675 150 Z" fill=#9fd4ee
+
+// ---------------------------------------------------------------- back hair (behind everything)
+layer new name=BackHair
+shape d="M 400 165 C 300 165 238 240 238 345 C 236 430 216 520 206 612 C 197 704 204 792 238 850 C 288 884 342 868 362 826 L 438 826 C 458 868 512 884 562 850 C 596 792 603 704 594 612 C 584 520 564 430 562 345 C 562 240 500 165 400 165 Z" gradient="#f7dc7e #efc556" gtype=linear gfrom=400,165 gto=400,860 stroke=#8d5f26 sw=3
+form round=90 elev=45 inset=2.5 shift=.05 sat=.05 dark=.25
+layer new name="BackHair shade" clip=1
+shape d="M 258 330 C 250 470 290 640 400 690 C 510 640 550 470 542 330 C 520 480 470 560 400 580 C 330 560 280 480 258 330 Z" fill=#e6b957
+layer new name="BackHair strands" clip=1
+brush maru color=#c99338 size=3.5 opacity=0.9
+symmetry x
+stroke pts="232,420 220,540 214,660 222,780" p=swell
+stroke pts="250,400 240,520 236,640 246,760" p=swell
+stroke pts="270,380 262,500 262,620 274,730" p=swell
+symmetry off
+
+// ---------------------------------------------------------------- dress, apron, arms, neck
+layer new name=Dress
+shape d="M 250 742 L 345 712 L 455 712 L 550 742 C 530 810 520 870 518 925 C 552 965 600 988 665 1000 L 135 1000 C 200 988 248 965 282 925 C 280 870 270 810 250 742 Z" fill=#8fcdf2 stroke=#3d739f sw=3
+form round=60 inset=2.5
+layer new name="Dress shade" clip=1
+shape d="M 455 712 L 550 742 C 530 810 520 870 518 925 C 552 965 600 988 665 1000 L 520 1000 C 500 960 480 900 470 840 C 470 790 462 740 455 712 Z" fill=#6fb0e6
+layer new name=Apron
+shape d="M 343 772 L 457 772 C 462 830 470 880 476 925 C 500 962 535 990 575 1000 L 225 1000 C 265 990 300 962 324 925 C 330 880 337 830 343 772 Z" fill=#fffdf9 stroke=#8aa0c4 sw=2.5
+form round=70 inset=2.5 light=.5
+layer new name="Apron shade" clip=1
+shape d="M 430 772 L 457 772 C 462 830 470 880 476 925 C 500 962 535 990 575 1000 L 480 1000 C 470 940 440 880 430 772 Z" fill=#d9e4f5
+shape d="M 343 772 L 366 772 C 362 830 352 880 346 925 C 336 950 312 975 280 995 C 300 960 326 940 324 925 C 330 880 337 830 343 772 Z" fill=#e9eefa
+layer new name=Arms
+symmetry x
+shape d="M 188 852 C 184 905 176 955 170 1000 L 254 1000 C 262 955 268 905 272 852 Z" fill=#ffe0cd stroke=#b9776a sw=2.5
+symmetry off
+form round=30 inset=2.5 shift=.04 sat=.06 dark=.2
+layer new name="Arm shade" clip=1
+shape d="M 232 852 C 236 905 240 955 238 1000 L 254 1000 C 262 955 268 905 272 852 Z" fill=#f7c6b4
+shape d="M 568 852 C 564 905 560 955 562 1000 L 630 1000 C 624 955 620 905 612 852 Z" fill=#f7c6b4
+layer new name=Neck
+shape d="M 362 600 L 438 600 L 444 716 C 420 736 380 736 356 716 Z" fill=#ffe0cd stroke=#b9776a sw=2.5
+form round=26 inset=2.5 elev=45 shift=.04 sat=.06 dark=.2 sss=.25
+layer new name="Neck shade" clip=1
+ellipse 400 636 60 30 fill=#f4c6b4
+shape d="M 420 600 L 438 600 L 444 716 C 430 724 420 728 410 730 C 420 680 422 640 420 600 Z" fill=#f7c6b4
+layer new name=Collar
+shape d="M 345 708 C 322 722 304 742 300 766 C 328 794 372 796 400 786 C 428 796 472 794 500 766 C 496 742 478 722 455 708 C 440 730 360 730 345 708 Z" fill=#ffffff stroke=#8aa0c4 sw=2.5
+form round=18 inset=2.5
+layer new name="Collar shade" clip=1
+shape d="M 455 708 C 478 722 496 742 500 766 C 472 794 428 796 400 786 C 440 770 456 740 455 708 Z" fill=#d9e4f5
+layer new name=Bow
+shape d="M 400 758 C 378 738 352 742 354 760 C 356 778 380 778 400 762 Z" fill=#4f89c4 stroke=#2f5d8c sw=2.5
+shape d="M 400 758 C 422 738 448 742 446 760 C 444 778 420 778 400 762 Z" fill=#4f89c4 stroke=#2f5d8c sw=2.5
+ellipse 400 760 9 10 fill=#3d73a8 stroke=#2f5d8c sw=2.5
+layer new name=Sleeves
+symmetry x
+shape d="M 168 806 C 158 736 214 698 264 716 C 304 730 316 786 292 826 C 250 856 186 852 168 806 Z" fill=#8fcdf2 stroke=#3d739f sw=3
+shape d="M 176 826 C 210 852 262 850 288 832 L 280 862 C 252 880 196 878 170 852 Z" fill=#ffffff stroke=#8aa0c4 sw=2.5
+symmetry off
+form round=70 inset=3 elev=45 bounce=.4
+layer new name="Sleeve shade" clip=1
+shape d="M 600 716 C 640 740 646 780 632 806 C 618 836 570 852 530 840 C 566 820 590 790 590 760 C 590 740 596 726 600 716 Z" fill=#6fb0e6
+shape d="M 168 806 C 190 836 240 840 292 826 C 280 800 270 770 262 748 C 240 780 200 800 168 806 Z" fill=#7ab8ea
+
+// ---------------------------------------------------------------- face
+layer new name=Face
+shape d="M 274 430 C 274 330 330 268 400 268 C 470 268 526 330 526 430 C 526 510 482 600 432 626 Q 400 642 368 626 C 318 600 274 510 274 430 Z" gradient="#fff0e2 #ffdcc8" gtype=linear gfrom=400,268 gto=400,646 stroke=#b9776a sw=2.5
+form round=140 inset=2 elev=55 light=.4 bounce=.35 shift=.04 sat=.06 dark=.2 sss=.25
+layer new name="Face shade" clip=1
+shape d="M 518 400 C 524 480 486 580 426 626 Q 412 634 400 636 C 450 596 490 520 500 450 Z" fill=#f8cebf
+layer new name=Blush blend=multiply opacity=0.7
+brush blush color=#ff8fa6 size=70
+stroke pts="296,552 330,556"
+stroke pts="470,556 504,552"
+layer new name=Features
+// brows, nose, mouth
+brush maru color=#b57a2c size=4.5
+stroke pts="296,446 330,430 368,434" p=swell
+stroke pts="432,434 470,430 504,446" p=swell
+brush maru color=#b9776a size=2.5
+stroke pts="397,548 393,557 402,559" p=bell
+shape d="M 386 580 Q 400 586 414 580 Q 410 604 400 604 Q 390 604 386 580 Z" fill=#c4505e stroke=#6e2635 sw=2
+shape d="M 392 596 Q 400 590 408 596 Q 404 603 400 603 Q 396 603 392 596 Z" fill=#f28a98
+layer new name=Eyes
+eye 332,496 w=108 side=l color=#4fa6ec tilt=6
+eye 468,496 w=108 side=r color=#4fa6ec tilt=6
+
+// ---------------------------------------------------------------- front hair: side locks, top + bangs
+layer new name=SideLocks
+symmetry x
+shape d="M 254 430 C 242 500 236 580 238 650 C 240 720 252 780 262 822 C 292 790 306 730 300 662 C 294 590 284 520 282 440 Z" gradient="#f7dc7e #efc556" gtype=linear gfrom=250,430 gto=280,820 stroke=#8d5f26 sw=3
+symmetry off
+form round=34 inset=2.5 steps=2 soft=.1 spec=.3 gloss=50 elev=42 shift=.05 sat=.05 dark=.22
+layer new name="SideLocks shade" clip=1
+shape d="M 282 440 C 284 520 294 590 300 662 C 306 730 292 790 262 822 C 288 770 292 700 288 640 C 284 580 280 520 270 440 Z" fill=#e8b858
+shape d="M 518 440 C 516 520 506 590 500 662 C 494 730 508 790 538 822 C 512 770 508 700 512 640 C 516 580 520 520 530 440 Z" fill=#e8b858
+layer new name=HairTop
+symmetry x
+shape d="M 402 186 C 296 190 240 300 250 430 L 262 470 L 288 420 L 288 400 C 290 424 292 440 296 454 C 312 440 322 418 326 396 C 328 418 332 434 342 446 C 358 434 366 412 368 388 C 370 408 376 424 386 434 C 398 422 402 398 402 372 Z" gradient="#fbe590 #f3d06a" gtype=linear gfrom=400,186 gto=400,460
+shape d="M 402 186 C 296 190 240 300 250 430 M 288 400 C 290 424 292 440 296 454 C 312 440 322 418 326 396 C 328 418 332 434 342 446 C 358 434 366 412 368 388 C 370 408 376 424 386 434 C 398 422 402 398 402 372" stroke=#8d5f26 sw=3
+symmetry off
+form round=150 inset=2.5 steps=2 soft=.1 spec=.35 gloss=45 elev=45 shift=.05 sat=.05 dark=.22
+layer new name="HairTop shade" clip=1
+symmetry x
+shape d="M 288 400 C 290 424 292 440 296 454 C 312 440 322 418 326 396 C 328 418 332 434 342 446 C 358 434 366 412 368 388 C 370 408 376 424 386 434 C 398 422 402 398 402 372 L 402 340 C 372 334 324 348 290 394 Z" fill=#eec462
+symmetry off
+layer new name="HairTop shine" blend=screen clip=1 opacity=0.9
+brush hardair color=#fffbe0 size=22 opacity=0.9
+symmetry x
+stroke pts="292,352 322,314 370,294 402,290"
+symmetry off
+layer new name="Lock shine" blend=screen opacity=0.8
+brush hardair color=#fff7cf size=12 opacity=0.9
+symmetry x
+stroke pts="262,500 256,580 258,660 266,740" p=swell
+symmetry off
+layer new name="HairTop strands" clip=1
+brush maru color=#d9aa4c size=3 opacity=0.9
+symmetry x
+stroke pts="402,196 366,240 330,310 304,400 296,452" p=swell
+stroke pts="402,196 378,250 352,320 334,400 342,446" p=swell
+stroke pts="402,196 392,260 384,330 384,430" p=swell
+symmetry off
+
+// ---------------------------------------------------------------- Alice band + bow
+layer new name=Band
+shape d="M 272 340 C 296 256 358 222 420 224 C 472 226 518 252 540 304 L 524 316 C 502 274 464 248 420 246 C 366 244 320 272 292 346 Z" fill=#2c2733 stroke=#14101a sw=2
+form round=14 inset=2 spec=.6 gloss=40 light=.08
+layer new name=Bow
+shape d="M 470 244 C 444 208 406 206 408 238 C 410 270 444 276 470 248 Z" fill=#2c2733 stroke=#14101a sw=2
+shape d="M 470 244 C 496 208 534 206 532 238 C 530 270 496 276 470 248 Z" fill=#2c2733 stroke=#14101a sw=2
+shape d="M 466 254 C 456 288 444 312 428 328 L 452 332 C 466 312 476 286 480 258 Z" fill=#2c2733 stroke=#14101a sw=2
+ellipse 470 246 12 14 fill=#3b3544 stroke=#14101a sw=2
+form round=22 inset=2 spec=.6 gloss=40 light=.08
+layer new name="Bow shine" blend=screen opacity=0.6
+brush hardair color=#9a90b0 size=10 opacity=0.9
+stroke pts="420,226 436,222 452,232"
+stroke pts="488,226 504,222 520,232"
+layer new name=Sparkles blend=screen
+brush glint color=#ffffff size=34
+dot 150,300
+dot 650,420
+dot 120,700
+dot 690,760
+dot 300,130
+brush glint color=#ffffff size=18
+dot 560,110
+dot 90,520
+dot 730,260
+
+// ---------------------------------------------------------------- finish: soft light from the upper left, pastel grade
+layer new name=Glow blend=screen opacity=0.16
+gradient type=radial from=140,120 to=900,900 stops="#ffffff #ffffff00:0.8"
+layer new name=Grade blend=soft-light opacity=0.22
+gradient type=linear from=0,0 to=0,1000 stops="#ffe9c9 #ffffff00:0.5 #c9b8ff"
+
+// ---------------------------------------------------------------- 0.7: hair fibres, cast shadows
+strands layer=BackHair guides="300,210 258,420 232,640 246,830|400,175 384,420 384,640 374,820|500,210 542,420 568,640 554,830|340,190 270,330 228,520 214,700|460,190 530,330 572,520 586,700" count=240 spread=26 wmax=2 alpha=.55 var=.13 converge=.4 seed=11 sheen="400,330,170,26"
+strands layer=SideLocks guides="262,440 244,560 246,700 262,815|538,440 556,560 554,700 538,815" count=150 spread=17 wmax=1.8 alpha=.55 var=.12 seed=12 sheen="254,520,26,70|546,520,26,70"
+strands layer=HairTop guides="402,196 340,226 290,300 262,430|398,196 460,226 510,300 538,430|402,206 360,250 322,322 300,436|398,206 440,250 478,322 500,436|402,200 376,260 356,326 348,408|398,200 424,260 444,326 452,408|402,192 310,250 262,350 246,470|398,192 490,250 538,350 554,470" count=300 spread=14 wmax=1.9 alpha=.5 var=.12 converge=.5 seed=13 sheen="400,300,150,22" sheenamt=.7
+castshadow from=HairTop onto=Face dir=100 dist=24 blur=9 contact=3 opacity=.55
+castshadow from=Face onto=Neck dir=100 dist=36 blur=16 opacity=.7
+castshadow from=Collar onto=Neck dir=100 dist=12 blur=6 opacity=.5

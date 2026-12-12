@@ -1,0 +1,426 @@
+// APainty 0.7 example 4/4 - "Teto": realistic digital painting of a woman cosplaying Kasane Teto, peeking shyly through a doorway and
+// touching the door frame (900x1200, bg #2a2623). Made for iteration 0.7. Key light from the right (dir=35) all the way through.
+// Pipeline: blurred warm room -> wig + neck + jacket -> face with `form sss=` skin -> hand-built realistic eyes (sclera, iris fibres,
+// catchlights, lids, lashes) -> brows, nose, lips, blush -> bangs + side locks + drill twin-tail with `strands` -> dark wall + wooden door
+// frame -> fingers curled round the frame -> `castshadow` / contact occlusion -> `dof` depth map (foreground wall defocused) -> grade, grain.
+
+// ---------------------------------------------------------------- the room behind her (warm, bright, out of focus)
+layer select Background
+gradient type=linear from=0,0 to=0,1200 stops="#f6e3c3 #e8c89c:0.5 #9b7655"
+layer new name=Room
+rect 590,70 290 400 fill=#fffbe9
+brush round color=#e7d2ac size=9
+line "735,70 735,470" ; line "590,270 880,270"
+shape d="M 430 880 C 430 800 520 770 640 772 L 900 772 L 900 1200 L 430 1200 Z" fill=#9a6a52
+rect 440,300 120 170 fill=#d2a77c
+rect 462,322 76 126 fill=#e9d2ac
+ellipse 840,640 26 160 fill=#6e8b5b
+ellipse 800,600 22 110 fill=#5b7a4c
+filter blur radius=30
+layer new name=Bokeh blend=screen opacity=0.7
+brush soft color=#fff3d0 opacity=0.7 size=70
+dot 520,190 ; dot 860,520 ; dot 470,640
+brush size=44
+dot 880,250 ; dot 440,120
+
+// ---------------------------------------------------------------- wig (behind head), neck, jacket
+layer new name=HairBack
+shape d="M 565 236 C 420 236 392 380 402 500 C 410 604 430 704 470 770 L 690 770 C 732 704 746 604 740 480 C 746 330 706 236 565 236 Z" gradient="#df4a64 #a82645" gtype=linear gfrom=565,236 gto=565,770
+form round=130 dir=35 elev=40 dark=.34 shift=.06 sat=.1 spec=.45 gloss=50
+layer new name=Neck
+shape d="M 512 650 L 618 650 L 634 800 C 596 832 538 832 496 800 Z" fill=#efc2a8
+form round=60 dir=35 elev=42 dark=.2 shift=.04 sat=-.15 sss=.35 light=.4
+layer new name=Jacket
+shape d="M 430 840 C 480 784 538 776 566 806 C 604 772 700 752 774 784 C 852 816 900 886 900 1000 L 900 1200 L 430 1200 Z" fill=#2d2e37
+form round=190 dir=35 elev=42 bump=.035 bscale=48 dark=.4 shift=.1 sat=.05 light=.45
+layer new name=Shirt
+shape d="M 480 800 C 506 778 542 796 566 826 C 590 794 636 776 664 796 L 690 872 L 566 930 L 462 872 Z" fill=#f3efe8
+form round=24 dir=35 elev=42 color=#a9a2b4 light=.35
+layer new name=Tie
+shape d="M 566 842 L 540 906 L 562 1090 L 594 904 Z" fill=#b3212f
+form round=26 dir=35 elev=42 spec=.4 gloss=40 dark=.4
+layer new name=Buttons
+ellipse 640,1010 11 11 fill=#d8b062 stroke=#7a5a22 sw=1.5
+ellipse 640,1100 11 11 fill=#d8b062 stroke=#7a5a22 sw=1.5
+form round=9 dir=35 spec=.9 gloss=70
+
+// ---------------------------------------------------------------- face: realistic skin volume
+layer new name=Face
+shape d="M 565 296 C 478 296 420 366 420 476 C 420 556 438 626 480 668 C 512 694 540 704 565 704 C 590 704 618 694 650 668 C 692 626 712 556 712 476 C 712 366 652 296 565 296 Z" gradient="#f6d3bb #eab99f" gtype=linear gfrom=565,296 gto=565,704
+form round=210 dir=35 elev=44 dark=.2 shift=.03 sat=-.18 sss=.45 light=.4 bounce=.3 bump=.04 bscale=14
+layer new name="Face shade" clip=1 blend=multiply opacity=0.45
+brush soft color=#b9786a opacity=0.7 size=110
+stroke pts="438,470 444,560 476,646"
+brush size=60
+stroke pts="516,520 532,574"
+layer new name="Skin grain" clip=1 blend=overlay opacity=0.5
+fill 560,500 color=#808080
+filter noise amount=26 mono=1 seed=3
+filter blur radius=0.7
+layer new name=Blush blend=multiply opacity=0.75
+brush blush color=#f08a94 size=120
+stroke pts="466,580 500,586"
+stroke pts="626,586 662,580"
+layer new name="Nose and mouth"
+brush soft color=#a8705e size=22 opacity=0.22
+stroke pts="544,520 540,556 543,580"
+brush soft color=#fff1e2 size=14 opacity=0.28
+dot 568,568
+stroke pts="571,520 570,548"
+brush soft color=#7a4034 size=10 opacity=0.7
+dot 550,590 ; dot 582,590
+brush maru color=#8a4f43 size=2 opacity=0.6
+stroke pts="538,584 546,594 556,594"
+stroke pts="594,584 586,594 576,594"
+layer new name=Lips
+shape d="M 518 638 C 540 628 556 624 566 631 C 576 624 594 628 616 638 C 598 650 582 652 566 652 C 550 652 536 650 518 638 Z" fill=#b4535f
+shape d="M 522 640 C 542 654 590 654 610 640 C 602 668 586 678 566 678 C 546 678 530 668 522 640 Z" fill=#cd747c
+form round=14 dir=35 elev=44 spec=.7 gloss=60 dark=.3 inset=0
+layer new name="Lip line"
+brush maru color=#7a2e3a size=2.4 opacity=0.9
+stroke pts="516,637 540,650 566,653 592,650 618,637" p=swell
+brush soft color=#ffffff size=10 opacity=0.45
+stroke pts="552,664 574,664"
+layer new name="Face light" blend=screen opacity=0.55
+brush soft color=#fff0e0 size=64 opacity=0.4
+stroke pts="636,530 664,552"
+brush size=70 opacity=0.3
+dot 612,404
+brush size=34 opacity=0.35
+dot 584,686 ; dot 566,572
+layer new name="Under eye" blend=multiply opacity=0.5
+brush soft color=#b9786a size=38 opacity=0.35
+stroke pts="478,520 520,524"
+stroke pts="612,524 654,520"
+brush size=60 opacity=0.25
+stroke pts="440,560 450,620 486,668"
+
+layer new name=ScleraL
+shape d="M 541 488 C 524 442 487 440 457 480 C 484 508 517 510 541 488 Z" gradient="#f6f1ee #d4c9c6" gtype=linear gfrom=499,442 gto=499,526
+layer new name="IrisL" clip=1
+ellipse 491,483 22 22 gradient="#cc4656 #5e0f1f" gtype=radial gfrom=491,488 gto=513,488 stroke=#2b0a11 sw=3.2
+brush maru color=#f08a92 size=1.3 opacity=0.38
+stroke pts="500,484 510,484"
+stroke pts="500,486 509,489"
+stroke pts="498,489 506,495"
+stroke pts="497,490 503,498"
+stroke pts="494,492 497,501"
+stroke pts="492,492 492,502"
+stroke pts="490,492 488,502"
+stroke pts="486,491 481,499"
+stroke pts="485,490 478,497"
+stroke pts="483,487 474,492"
+stroke pts="482,486 473,488"
+stroke pts="482,483 472,483"
+stroke pts="482,480 473,476"
+stroke pts="484,477 477,470"
+stroke pts="485,476 479,468"
+stroke pts="487,474 484,465"
+stroke pts="491,474 491,464"
+stroke pts="494,474 497,465"
+stroke pts="496,475 501,467"
+stroke pts="498,476 505,470"
+stroke pts="500,480 509,476"
+stroke pts="500,480 509,478"
+ellipse 491,483 10 10 fill=#0e0507
+ellipse 482,473 5.5 4.6 fill=#ffffff
+ellipse 501,492 3 2.6 fill=#ffffffb0
+layer new name="Lid shadowL" clip=1 blend=multiply
+brush soft color=#2a1214 size=24 opacity=0.6
+stroke pts="541,496 535,482 527,472 518,465 509,461 499,460 488,462 478,468 467,476 457,488"
+layer new name="LashesL"
+brush maru color=#130a0a size=5.5 opacity=1
+stroke pts="541,488 535,474 527,464 518,457 509,453 499,452 488,454 478,460 467,468 457,480" p=swell
+brush maru color=#150b0b size=1.9
+stroke pts="535,474 529,464 521,457" p=bell
+stroke pts="527,464 523,456 517,451" p=bell
+stroke pts="518,457 515,449 509,445" p=bell
+stroke pts="509,453 505,445 500,441" p=bell
+stroke pts="499,452 495,444 489,439" p=bell
+stroke pts="499,452 494,441 486,435" p=bell
+stroke pts="488,454 485,447 479,442" p=bell
+stroke pts="478,460 473,450 466,445" p=bell
+stroke pts="467,468 462,459 455,453" p=bell
+stroke pts="457,480 453,472 447,467" p=bell
+brush maru color=#6a463e size=1.8 opacity=0.65
+stroke pts="476,495 485,500 495,502 505,503 515,502 524,499"
+layer new name="CreaseL" opacity=0.6
+brush soft color=#9a6256 size=5 opacity=0.55
+stroke pts="533,460 525,450 516,443 507,439 497,438 486,440 476,446 465,454"
+brush soft color=#d98a84 size=30 opacity=0.22
+stroke pts="525,442 516,435 507,431 497,430 486,432 476,438 465,446"
+ellipse 542,488 4.5 3.2 fill=#d98f8a
+layer new name=ScleraR
+shape d="M 589 488 C 606 442 643 440 673 480 C 646 508 613 510 589 488 Z" gradient="#f6f1ee #d4c9c6" gtype=linear gfrom=631,442 gto=631,526
+layer new name="IrisR" clip=1
+ellipse 623,483 22 22 gradient="#cc4656 #5e0f1f" gtype=radial gfrom=623,488 gto=645,488 stroke=#2b0a11 sw=3.2
+brush maru color=#f08a92 size=1.3 opacity=0.38
+stroke pts="632,484 642,485"
+stroke pts="632,486 641,489"
+stroke pts="631,488 639,493"
+stroke pts="629,490 635,498"
+stroke pts="626,492 628,501"
+stroke pts="624,492 624,502"
+stroke pts="621,492 619,502"
+stroke pts="618,491 613,499"
+stroke pts="616,490 609,496"
+stroke pts="615,488 606,492"
+stroke pts="614,484 604,485"
+stroke pts="614,482 604,480"
+stroke pts="614,480 605,477"
+stroke pts="616,477 608,471"
+stroke pts="618,475 612,467"
+stroke pts="621,474 618,465"
+stroke pts="623,474 623,464"
+stroke pts="625,474 627,464"
+stroke pts="629,475 634,468"
+stroke pts="629,476 636,469"
+stroke pts="631,479 640,474"
+stroke pts="632,482 642,480"
+ellipse 623,483 10 10 fill=#0e0507
+ellipse 614,473 5.5 4.6 fill=#ffffff
+ellipse 633,492 3 2.6 fill=#ffffffb0
+layer new name="Lid shadowR" clip=1 blend=multiply
+brush soft color=#2a1214 size=24 opacity=0.6
+stroke pts="589,496 595,482 603,472 612,465 621,461 631,460 642,462 652,468 663,476 673,488"
+layer new name="LashesR"
+brush maru color=#130a0a size=5.5 opacity=1
+stroke pts="589,488 595,474 603,464 612,457 621,453 631,452 642,454 652,460 663,468 673,480" p=swell
+brush maru color=#150b0b size=1.9
+stroke pts="595,474 599,467 604,463" p=bell
+stroke pts="603,464 607,455 614,450" p=bell
+stroke pts="612,457 615,450 620,446" p=bell
+stroke pts="621,453 626,443 633,437" p=bell
+stroke pts="631,452 636,441 644,435" p=bell
+stroke pts="631,452 636,442 643,437" p=bell
+stroke pts="642,454 647,443 655,437" p=bell
+stroke pts="652,460 656,451 662,447" p=bell
+stroke pts="663,468 668,458 675,452" p=bell
+stroke pts="673,480 678,471 685,465" p=bell
+brush maru color=#6a463e size=1.8 opacity=0.65
+stroke pts="654,495 645,500 635,502 625,503 615,502 606,499"
+layer new name="CreaseR" opacity=0.6
+brush soft color=#9a6256 size=5 opacity=0.55
+stroke pts="597,460 605,450 614,443 623,439 633,438 644,440 654,446 665,454"
+brush soft color=#d98a84 size=30 opacity=0.22
+stroke pts="605,442 614,435 623,431 633,430 644,432 654,438 665,446"
+ellipse 588,488 4.5 3.2 fill=#d98f8a
+layer new name=Brows
+brush maru color=#3b2620 size=2.2 opacity=0.85
+stroke pts="545,436 528,429 509,425 489,425 470,429 452,437 439,450"
+stroke pts="545,437 528,430 509,427 489,426 470,430 452,438 439,451"
+stroke pts="545,436 528,428 509,424 489,424 470,428 452,436 439,450"
+stroke pts="545,434 528,426 509,422 489,422 470,426 452,434 439,448"
+stroke pts="545,437 528,429 509,425 489,425 470,429 452,437 439,451"
+stroke pts="545,437 528,430 509,426 489,426 470,430 452,438 439,451"
+stroke pts="545,436 528,428 509,424 489,424 470,427 452,436 439,450"
+stroke pts="545,434 528,426 509,422 489,421 470,425 452,434 439,448"
+stroke pts="545,435 528,427 509,423 489,422 470,426 452,435 439,449"
+stroke pts="545,434 528,426 509,422 489,422 470,426 452,434 439,448"
+stroke pts="545,434 528,427 509,422 489,422 470,426 452,435 439,449"
+stroke pts="545,436 528,428 509,424 489,424 470,428 452,436 439,450"
+stroke pts="545,434 528,426 509,422 489,422 470,426 452,435 439,449"
+stroke pts="545,436 528,429 509,425 489,425 470,428 452,437 439,450"
+stroke pts="545,437 528,430 509,426 489,426 470,430 452,438 439,451"
+stroke pts="545,435 528,427 509,423 489,423 470,427 452,436 439,449"
+stroke pts="545,435 528,428 509,424 489,423 470,427 452,436 439,450"
+stroke pts="545,438 528,431 509,427 489,427 470,431 452,439 439,452"
+stroke pts="545,435 528,427 509,423 489,422 470,426 452,435 439,449"
+stroke pts="545,435 528,427 509,423 489,423 470,427 452,435 439,449"
+stroke pts="545,436 528,429 509,425 489,425 470,429 452,437 439,450"
+stroke pts="545,434 528,426 509,422 489,421 470,425 452,434 439,448"
+stroke pts="545,435 528,428 509,424 489,423 470,427 452,436 439,450"
+stroke pts="545,438 528,431 509,427 489,427 470,431 452,439 439,452"
+stroke pts="545,436 528,429 509,425 489,424 470,428 452,437 439,450"
+stroke pts="545,437 528,430 509,426 489,425 470,429 452,437 439,451"
+stroke pts="545,438 528,431 509,427 489,427 470,430 452,439 439,451"
+stroke pts="545,438 528,431 509,427 489,427 470,430 452,438 439,451"
+stroke pts="545,436 528,428 509,424 489,424 470,428 452,436 439,450"
+stroke pts="545,434 528,426 509,422 489,422 470,426 452,435 439,449"
+stroke pts="545,434 528,426 509,422 489,422 470,426 452,434 439,448"
+stroke pts="545,435 528,427 509,423 489,422 470,426 452,435 439,449"
+stroke pts="545,435 528,428 509,424 489,423 470,427 452,436 439,449"
+stroke pts="545,434 528,426 509,421 489,421 470,425 452,434 439,448"
+stroke pts="545,434 528,426 509,422 489,422 470,426 452,435 439,449"
+stroke pts="545,434 528,426 509,422 489,421 470,425 452,434 439,448"
+stroke pts="545,436 528,429 509,425 489,425 470,429 452,437 439,450"
+stroke pts="545,435 528,427 509,423 489,423 470,427 452,435 439,449"
+stroke pts="585,435 602,428 621,424 641,423 660,427 678,436 691,450"
+stroke pts="585,437 602,430 621,427 641,426 660,430 678,438 691,451"
+stroke pts="585,436 602,428 621,424 641,424 660,428 678,436 691,450"
+stroke pts="585,434 602,426 621,422 641,422 660,426 678,435 691,449"
+stroke pts="585,435 602,428 621,424 641,423 660,427 678,436 691,449"
+stroke pts="585,437 602,430 621,427 641,426 660,430 678,438 691,451"
+stroke pts="585,434 602,426 621,422 641,421 660,425 678,434 691,448"
+stroke pts="585,436 602,429 621,425 641,424 660,428 678,437 691,450"
+stroke pts="585,436 602,429 621,425 641,425 660,428 678,437 691,450"
+stroke pts="585,436 602,429 621,425 641,424 660,428 678,437 691,450"
+stroke pts="585,438 602,431 621,427 641,427 660,430 678,438 691,451"
+stroke pts="585,435 602,427 621,423 641,423 660,427 678,435 691,449"
+stroke pts="585,435 602,427 621,423 641,422 660,426 678,435 691,449"
+stroke pts="585,436 602,429 621,425 641,424 660,428 678,437 691,450"
+stroke pts="585,435 602,428 621,423 641,423 660,427 678,436 691,449"
+stroke pts="585,437 602,430 621,426 641,426 660,430 678,438 691,451"
+stroke pts="585,437 602,430 621,427 641,426 660,430 678,438 691,451"
+stroke pts="585,437 602,430 621,426 641,426 660,430 678,438 691,451"
+stroke pts="585,435 602,427 621,423 641,423 660,427 678,435 691,449"
+stroke pts="585,435 602,428 621,424 641,423 660,427 678,436 691,449"
+stroke pts="585,434 602,426 621,422 641,421 660,425 678,434 691,448"
+stroke pts="585,435 602,427 621,423 641,423 660,427 678,435 691,449"
+stroke pts="585,438 602,431 621,427 641,427 660,431 678,439 691,452"
+stroke pts="585,438 602,431 621,427 641,427 660,431 678,439 691,452"
+stroke pts="585,438 602,431 621,427 641,427 660,431 678,439 691,452"
+stroke pts="585,435 602,427 621,423 641,423 660,427 678,435 691,449"
+stroke pts="585,435 602,427 621,423 641,422 660,426 678,435 691,449"
+stroke pts="585,437 602,429 621,425 641,425 660,429 678,437 691,450"
+stroke pts="585,437 602,430 621,427 641,426 660,430 678,438 691,451"
+stroke pts="585,437 602,429 621,425 641,425 660,429 678,437 691,451"
+stroke pts="585,434 602,426 621,422 641,422 660,426 678,435 691,449"
+stroke pts="585,438 602,431 621,427 641,427 660,431 678,439 691,451"
+stroke pts="585,437 602,430 621,426 641,426 660,430 678,438 691,451"
+stroke pts="585,435 602,427 621,423 641,422 660,426 678,435 691,449"
+stroke pts="585,435 602,428 621,424 641,423 660,427 678,436 691,449"
+stroke pts="585,438 602,431 621,427 641,427 660,431 678,439 691,452"
+stroke pts="585,436 602,428 621,424 641,424 660,428 678,436 691,450"
+stroke pts="585,437 602,430 621,426 641,426 660,429 678,438 691,451"
+layer new name="Brow soft" opacity=0.5
+brush soft color=#4a2f27 size=14 opacity=0.35
+stroke pts="460,444 488,430 526,436"
+stroke pts="604,436 642,430 676,446"
+
+// ---------------------------------------------------------------- bangs + side locks (wig)
+layer new name=Bangs
+shape d="M 565 252 C 462 254 410 346 414 476 C 424 438 442 412 470 396 C 482 414 504 424 530 424 C 540 402 556 388 576 386 C 600 396 616 412 626 434 C 648 428 666 410 678 388 C 696 408 708 440 714 476 C 720 346 668 254 565 252 Z" gradient="#e24f68 #a42646" gtype=linear gfrom=565,252 gto=565,430
+form round=110 dir=35 elev=42 dark=.34 shift=.06 sat=.1 spec=.5 gloss=50
+layer new name=SideLock
+shape d="M 700 386 C 724 470 726 570 708 650 C 698 696 680 730 656 758 C 688 700 698 628 696 560 C 694 500 684 440 668 396 Z" gradient="#e24f68 #a42646" gtype=linear gfrom=700,386 gto=680,760
+form round=26 dir=35 elev=42 dark=.34 shift=.06 sat=.1 spec=.45 gloss=50
+layer new name=SideLockL
+shape d="M 430 386 C 406 470 404 570 422 650 C 432 696 450 730 474 758 C 442 700 432 628 434 560 C 436 500 446 440 462 396 Z" gradient="#df4a64 #a82645" gtype=linear gfrom=430,386 gto=450,760
+form round=26 dir=35 elev=42 dark=.34 shift=.06 sat=.1 spec=.3 gloss=50
+layer new name=Drill
+shape d="M 666 430 L 666 430 L 676 467 L 687 504 L 697 541 L 708 578 L 718 615 L 728 652 L 737 689 L 747 727 L 756 764 L 765 801 L 774 838 L 783 875 L 791 912 L 800 949 L 810 986 L 816 994 L 821 986 L 822 949 L 822 912 L 822 875 L 821 838 L 820 801 L 819 764 L 817 727 L 815 689 L 813 652 L 810 615 L 807 578 L 804 541 L 801 504 L 798 467 L 794 430 Z" fill=#c23a58
+ellipse 816,986 6.0 3.6 rot=-16 gradient="#dc4863 #ad2748" gtype=linear gfrom=810,982 gto=822,990 stroke=#7a1530 sw=1.6
+ellipse 811,949 11.2 6.7 rot=-16 gradient="#ec5a73 #c23455" gtype=linear gfrom=800,942 gto=822,956 stroke=#7a1530 sw=1.6
+ellipse 807,912 15.8 9.5 rot=-16 gradient="#dc4863 #ad2748" gtype=linear gfrom=791,902 gto=822,921 stroke=#7a1530 sw=1.6
+ellipse 802,875 20.1 12.1 rot=-16 gradient="#ec5a73 #c23455" gtype=linear gfrom=782,863 gto=822,887 stroke=#7a1530 sw=1.6
+ellipse 797,838 24.3 14.6 rot=-16 gradient="#dc4863 #ad2748" gtype=linear gfrom=773,823 gto=822,852 stroke=#7a1530 sw=1.6
+ellipse 792,801 28.3 17.0 rot=-16 gradient="#ec5a73 #c23455" gtype=linear gfrom=764,784 gto=821,818 stroke=#7a1530 sw=1.6
+ellipse 787,764 32.3 19.4 rot=-16 gradient="#dc4863 #ad2748" gtype=linear gfrom=755,744 gto=820,783 stroke=#7a1530 sw=1.6
+ellipse 782,727 36.2 21.7 rot=-16 gradient="#ec5a73 #c23455" gtype=linear gfrom=746,705 gto=818,748 stroke=#7a1530 sw=1.6
+ellipse 776,689 40.1 24.0 rot=-16 gradient="#dc4863 #ad2748" gtype=linear gfrom=736,665 gto=816,714 stroke=#7a1530 sw=1.6
+ellipse 770,652 43.9 26.3 rot=-16 gradient="#ec5a73 #c23455" gtype=linear gfrom=726,626 gto=814,679 stroke=#7a1530 sw=1.6
+ellipse 764,615 47.7 28.6 rot=-16 gradient="#dc4863 #ad2748" gtype=linear gfrom=716,587 gto=812,644 stroke=#7a1530 sw=1.6
+ellipse 757,578 51.4 30.8 rot=-16 gradient="#ec5a73 #c23455" gtype=linear gfrom=706,547 gto=809,609 stroke=#7a1530 sw=1.6
+ellipse 751,541 55.1 33.0 rot=-16 gradient="#dc4863 #ad2748" gtype=linear gfrom=696,508 gto=806,574 stroke=#7a1530 sw=1.6
+ellipse 744,504 58.7 35.2 rot=-16 gradient="#ec5a73 #c23455" gtype=linear gfrom=685,469 gto=803,539 stroke=#7a1530 sw=1.6
+ellipse 737,467 62.4 37.4 rot=-16 gradient="#dc4863 #ad2748" gtype=linear gfrom=675,430 gto=799,504 stroke=#7a1530 sw=1.6
+ellipse 730,430 66.0 39.6 rot=-16 gradient="#ec5a73 #c23455" gtype=linear gfrom=664,390 gto=796,470 stroke=#7a1530 sw=1.6
+form round=34 dir=35 elev=42 dark=.36 shift=.06 sat=.1 spec=.55 gloss=55 inset=1.2
+layer new name=Scrunchie
+ellipse 716,420 30 12 rot=-38 fill=#2d2e37 stroke=#16171c sw=2
+form round=10 dir=35 elev=42 spec=.4 gloss=40
+strands layer=HairBack guides="565,250 480,400 440,580 462,740|565,250 650,400 700,580 676,740|565,250 565,420 566,600 566,740" count=260 spread=30 wmax=1.9 alpha=.5 var=.14 seed=41 lhue=350 dhue=330 sheen="565,330,150,20"
+strands layer=Bangs guides="560,256 520,300 470,350 424,430|562,262 540,320 520,380 520,424|568,262 600,320 630,380 626,430|572,258 640,300 690,360 712,440|566,256 566,310 570,370 574,388" count=380 spread=9 wmax=1.5 alpha=.5 var=.14 converge=.7 seed=42 lhue=350 dhue=330 sheen="560,320,130,18"
+strands layer=SideLock guides="702,396 718,500 710,610 664,748|690,400 704,500 694,600 662,740" count=110 spread=7 wmax=1.4 alpha=.5 var=.14 seed=43 lhue=350 dhue=330 sheen="712,500,10,70"
+strands layer=SideLockL guides="428,396 408,500 416,610 468,748|440,400 424,500 436,600 470,740" count=110 spread=7 wmax=1.4 alpha=.5 var=.14 seed=44 lhue=350 dhue=330
+strands layer=Drill guides="676,453 784,422|686,489 788,460|696,525 792,497|706,561 796,535|715,596 799,572|725,632 803,610|734,668 806,647|743,704 809,685|752,739 811,722|761,775 814,760|769,811 816,797|778,846 817,835|786,882 819,873|794,917 820,910|802,953 820,948" count=330 spread=4 vary=.12 wave=.8 wmin=.7 wmax=1.4 alpha=.5 var=.15 taper=.2 seed=45 lhue=350 dhue=330 sheen="770,640,100,26"
+
+// ---------------------------------------------------------------- foreground: dark hallway wall + wooden door frame (casing), the nearest things
+layer new name=Wall
+rect 0,0 345 1200 gradient="#454a54 #262930" gtype=linear gfrom=0,0 gto=345,0
+form round=40 dir=35 elev=35 dark=.3 bump=.12 bscale=18 light=.25
+layer new name="Wall details"
+rect 36,150 200 260 fill=#0f1318 stroke=#6b4a30 sw=14
+rect 50,164 172 232 gradient="#5f7a96 #2c3a4c" gtype=linear gfrom=50,164 gto=222,396
+ellipse 140,330 70 40 fill=#3a4d63
+rect 0,1086 345 114 fill=#363a42
+rect 0,1080 345 8 fill=#59606c
+rect 140,610 64 96 fill=#d8d4cb stroke=#8f8b82 sw=2
+rect 164,640 16 36 fill=#c4bfb4 stroke=#8f8b82 sw=1.5
+form round=12 dir=35 elev=36 dark=.3 inset=1.5
+layer new name=Frame
+rect 345,0 86 1200 gradient="#94653f #62402a" gtype=linear gfrom=345,0 gto=431,0
+form round=34 dir=35 elev=38 dark=.34 shift=.05 sat=.05 light=.5 spec=.2 gloss=30
+layer new name="Wood grain" clip=1 opacity=0.5
+brush pencil color=#3d2314 size=2 opacity=0.35
+stroke pts="352.3,0 351.2,420 353.5,820 353.2,1200"
+stroke pts="355.4,0 356.4,420 356.8,820 355.9,1200"
+stroke pts="358.9,0 359.0,420 357.8,820 357.4,1200"
+stroke pts="363.2,0 363.7,420 363.3,820 364.5,1200"
+stroke pts="365.3,0 366.4,420 366.2,820 364.4,1200"
+stroke pts="368.0,0 367.4,420 367.2,820 368.3,1200"
+stroke pts="371.1,0 370.9,420 370.0,820 372.3,1200"
+stroke pts="374.4,0 374.3,420 374.7,820 375.6,1200"
+stroke pts="377.6,0 378.9,420 377.6,820 377.7,1200"
+stroke pts="380.9,0 379.5,420 380.8,820 380.0,1200"
+stroke pts="383.0,0 383.9,420 382.0,820 382.9,1200"
+stroke pts="387.6,0 387.7,420 387.0,820 387.6,1200"
+stroke pts="390.3,0 391.2,420 389.1,820 390.5,1200"
+stroke pts="392.8,0 392.1,420 393.6,820 392.8,1200"
+stroke pts="396.5,0 397.3,420 397.8,820 396.4,1200"
+stroke pts="399.7,0 399.7,420 399.8,820 400.3,1200"
+stroke pts="402.5,0 402.6,420 402.4,820 403.8,1200"
+stroke pts="406.1,0 407.2,420 407.4,820 405.4,1200"
+stroke pts="408.9,0 410.2,420 409.9,820 407.8,1200"
+stroke pts="411.1,0 411.0,420 409.9,820 410.4,1200"
+stroke pts="414.1,0 414.7,420 415.0,820 415.3,1200"
+stroke pts="417.4,0 418.1,420 417.9,820 416.3,1200"
+stroke pts="422.0,0 423.4,420 421.1,820 423.3,1200"
+stroke pts="424.1,0 424.1,420 425.6,820 425.1,1200"
+stroke pts="426.7,0 426.5,420 426.8,820 426.2,1200"
+stroke pts="429.9,0 429.3,420 430.6,820 428.4,1200"
+layer new name="Frame edge" blend=screen opacity=0.7
+brush hardair color=#f2c999 size=5 opacity=0.8
+stroke pts="427,0 427,1200"
+layer new name="Frame gap" opacity=0.7
+brush maru color=#1c110a size=3
+stroke pts="345,0 345,1200"
+
+// ---------------------------------------------------------------- the hand: fingers curled round the frame edge
+layer new name=Fingers
+shape d="M 440 629 L 369 626 C 348 626 348 658 369 658 L 440 667 Z" fill=#f2c4a9
+shape d="M 440 679 L 363 680 C 342 680 342 712 363 712 L 440 717 Z" fill=#f2c4a9
+shape d="M 440 729 L 371 734 C 350 734 350 766 371 766 L 440 767 Z" fill=#f2c4a9
+shape d="M 440 777 L 387 786 C 366 786 366 818 387 818 L 440 815 Z" fill=#f2c4a9
+form round=20 dir=35 elev=44 dark=.22 shift=.04 sat=-.15 sss=.5 light=.4 inset=0
+layer new name=Nails
+shape d="M 354 634 C 358 628 380 628 384 633 C 384 651 380 656 354 650 Z" fill=#f6cfc6 stroke=#d79a8c sw=1.4
+shape d="M 348 688 C 352 682 374 682 378 687 C 378 705 374 710 348 704 Z" fill=#f6cfc6 stroke=#d79a8c sw=1.4
+shape d="M 356 742 C 360 736 382 736 386 741 C 386 759 382 764 356 758 Z" fill=#f6cfc6 stroke=#d79a8c sw=1.4
+shape d="M 372 794 C 376 788 398 788 402 793 C 402 811 398 816 372 810 Z" fill=#f6cfc6 stroke=#d79a8c sw=1.4
+form round=8 dir=35 spec=.8 gloss=60 inset=0
+layer new name=Knuckles
+brush maru color=#b57c68 size=1.6 opacity=0.7
+stroke pts="398,634 401,648 398,662"
+stroke pts="398,684 401,698 398,712"
+stroke pts="398,734 401,748 398,762"
+stroke pts="398,782 401,796 398,810"
+
+// ---------------------------------------------------------------- one space: cast shadows + contact occlusion
+castshadow from=Fingers onto=Frame dir=35 dist=20 blur=5 opacity=.9 dark=.55
+castshadow from=Bangs onto=Face dir=70 dist=22 blur=10 contact=4 opacity=.5
+castshadow from=Face onto=Neck dir=70 dist=46 blur=18 opacity=.85 dark=.35
+castshadow from=Drill onto=Jacket dir=35 dist=26 blur=14 opacity=.6
+castshadow from=Frame,Wall onto=Face,HairBack,SideLockL,Jacket opacity=0 dist=0 blur=1 contact=60 contactopacity=.9 dark=.55 name="Contact occlusion"
+castshadow from=Frame onto=Neck,Shirt opacity=.0 dist=0 blur=1 contact=40 contactopacity=.8 dark=.55 name="Contact occlusion 2"
+
+// ---------------------------------------------------------------- photographic finish
+layer new name=Key blend=screen opacity=0.4
+brush soft color=#ffd9a8 opacity=0.6 size=560
+dot 760,420
+layer new name=Rim blend=screen opacity=0.5
+brush hardair color=#fff0d8 size=7 opacity=0.8
+stroke pts="716,420 724,520 716,630"
+layer new name=Depth
+gradient type=linear from=0,0 to=900,0 stops="#a8a8a8 #000000:0.38 #000000:0.82 #585858"
+layer hide Depth
+dof map=Depth max=13 focus=0 range=0.02
+layer new name=Grade blend=soft-light opacity=0.55
+gradient type=linear from=0,1200 to=900,0 stops="#3a5a8a #ffffff:0.5 #ffcf9a"
+layer new name=Grain
+fill 450,600 color=#808080
+filter noise amount=22 mono=1 seed=9
+layer set Grain blend=overlay opacity=0.35
+layer new name=Vignette
+filter vignette amount=0.5 radius=0.65 softness=0.7 color=#0a0604

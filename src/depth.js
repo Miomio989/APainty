@@ -19,7 +19,7 @@ function build(hp) {
     for (const l of onto) if (l.type !== 'pixel') fail(`castshadow: onto= layer L${l.id} is a group; name its pixel layers`);
     const dir = a.num('dir', 135, -360, 360), dist = a.num('dist', 14, 0, 400), blur = a.num('blur', Math.max(1, dist * 0.6), 0, 120), opacity = a.num('opacity', 0.6, 0, 1);
     const contact = a.num('contact', 0, 0, 100), cop = a.num('contactopacity', 0.5, 0, 1), grow = a.num('grow', 0, 0, 60);
-    const tint = a.has('color') ? a.color('color') : null, toward = a.num('toward', 255, 0, 360), shift = a.num('shift', 0.12, 0, 1), dark = a.num('dark', 0.4, 0, 0.9), satB = a.num('sat', 0.1, -1, 1);
+    const tint = a.has('color') ? a.color('color') : null, toward = a.num('toward', 255, 0, 360), shift = a.num('shift', 0.12, 0, 1), dark = a.num('dark', 0.4, 0, 0.9), satB = a.num('sat', -0.25, -1, 1);
     const name = a.str('name', 'Cast shadow');
     a.finish();
     const idsFrom = withKids(doc, from), chains = onto.flatMap((l) => clipChain(doc, l)), idsOnto = new Set([...onto.map((l) => l.id), ...chains.map((c) => c.id)]);
