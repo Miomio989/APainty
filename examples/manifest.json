@@ -6,30 +6,21 @@
       "title": "Alice - anime",
       "size": "800x1000",
       "bg": "#f4e6f4",
-      "brief": "A simple but accurate image of a character in anime style: Alice (as in Alice in Wonderland) as a cute anime character, NOT in Disney stylistics.",
-      "iteration": "0.7",
-      "madeWith": "0.7.0",
-      "script": "99ad0d967598"
+      "brief": "A simple but accurate image of a character in anime style: Alice (as in Alice in Wonderland) as a cute anime character, NOT in Disney stylistics."
     },
     {
       "id": "elf",
       "title": "Elf - cartoon semi-realism",
       "size": "900x1200",
       "bg": "#16261f",
-      "brief": "Semirealistic, cartoonish (Clash of Clans / Zynga style) female elf with blonde hair in two braids and thick bangs, a silver circlet with a glossy transparent blue cabochon, a white dress with laces, gloves and white boots with golden elven-style trims.",
-      "iteration": "0.7",
-      "madeWith": "0.7.0",
-      "script": "afe37f48da20"
+      "brief": "Semirealistic, cartoonish (Clash of Clans / Zynga style) female elf with blonde hair in two braids and thick bangs, a silver circlet with a glossy transparent blue cabochon, a white dress with laces, gloves and white boots with golden elven-style trims."
     },
     {
       "id": "gumi",
       "title": "Gumi - anime, tea time",
       "size": "900x1100",
       "bg": "#f6ead8",
-      "brief": "Anime artwork with deep, smooth, well-rendered shading: Gumi (Megpoid) sitting in a seat with a cup of tea, smiling, wearing her glasses (the glasses version of Gumi, not goggles).",
-      "iteration": "0.7",
-      "madeWith": "0.7.0",
-      "script": "fd10043eb9bf"
+      "brief": "Anime artwork with deep, smooth, well-rendered shading: Gumi (Megpoid) sitting in a seat with a cup of tea, smiling, wearing her glasses (the glasses version of Gumi, not goggles)."
     },
     {
       "id": "teto",
@@ -37,9 +28,9 @@
       "size": "900x1200",
       "bg": "#2a2623",
       "brief": "Realistic digital painting of a woman cosplaying Kasane Teto, shyly peeking through a doorway and touching the doorframe. Highly realistic, live-action-like style with just a little stylisation for a pleasant look.",
-      "iteration": "0.7",
-      "madeWith": "0.7.0",
-      "script": "11acce0800db"
+      "iteration": "0.8",
+      "madeWith": "0.8.0",
+      "script": "64d04c43fc67"
     }
   ]
 }
