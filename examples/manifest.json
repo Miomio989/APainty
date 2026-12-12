@@ -16,7 +16,10 @@
       "title": "Elf - cartoon semi-realism",
       "size": "900x1200",
       "bg": "#16261f",
-      "brief": "Semirealistic, cartoonish (Clash of Clans / Zynga style) female elf with blonde hair in two braids and thick bangs, a silver circlet with a glossy transparent blue cabochon, a white dress with laces, gloves and white boots with golden elven-style trims."
+      "brief": "Semirealistic, cartoonish (Clash of Clans / Zynga style) female elf with blonde hair in two braids and thick bangs, a silver circlet with a glossy transparent blue cabochon, a white dress with laces, gloves and white boots with golden elven-style trims.",
+      "iteration": "0.5",
+      "madeWith": "0.5.0",
+      "script": "654722e7dc48"
     },
     {
       "id": "demon",
