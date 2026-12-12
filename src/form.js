@@ -102,10 +102,10 @@ function build(hp) {
     const shadeK = a.num('shade', 1, 0, 1), lightK = a.num('light', 0.6, 0, 1), specK = a.num('spec', 0, 0, 1), gloss = a.num('gloss', 40, 2, 400);
     const bounce = a.num('bounce', 0.3, 0, 1), edge = a.num('edge', 0.12, 0, 1), thresh = a.num('thresh', 0.55, -0.5, 1), lthresh = a.num('lthresh', 0.15, 0, 0.95), gamma = a.num('gamma', 1, 0.3, 3);
     const steps = Math.round(a.num('steps', 0, 0, 6)), soft = a.num('soft', 0.12, 0.01, 0.5), blur = a.num('blur', 0, 0, 30);
-    const mode = a.str('mode', 'color'), tint = a.has('color') ? a.color('color') : null, toward = a.num('toward', 255, 0, 360), shift = a.num('shift', 0.22, 0, 1), dark = a.num('dark', 0.34, 0, 0.9), satB = a.num('sat', 0.18, -1, 1);
+    const mode = a.str('mode', 'color'), tint = a.has('color') ? a.color('color') : null, toward = a.num('toward', 255, 0, 360), shift = a.num('shift', 0.1, 0, 1), dark = a.num('dark', 0.34, 0, 0.9), satB = a.num('sat', 0.1, -1, 1);
     const lcol = a.has('lcolor') ? a.color('lcolor') : null, lhue = a.num('lhue', 48, 0, 360), lshift = a.num('lshift', 0.16, 0, 1), lift = a.num('lift', 0.5, 0, 1);
     const specCol = a.color('speccolor', '#fff6e0'), only = new Set(a.str('parts', specK > 0 ? 'shade,light,spec' : 'shade,light').split(/[,\s]+/).filter(Boolean));
-    const clip = a.bool('clip', true), name = a.str('name', 'Form'), srcS = a.str('src');
+    const inset = a.num('inset', 0, 0, 60), clip = a.bool('clip', true), name = a.str('name', 'Form'), srcS = a.str('src');
     if (!['color', 'tint'].includes(mode)) fail('form: mode=color|tint');
     for (const p of only) if (!['shade', 'light', 'spec'].includes(p)) fail(`form: parts= takes shade,light,spec (got '${p}')`);
     a.finish();
@@ -134,8 +134,9 @@ function build(hp) {
       // reflected light: on the side that turns away from the light, close to the silhouette
       const away = clamp(-(nx[i] * Lx + ny[i] * Ly) / Math.max(ce, 1e-3), 0, 1);
       bo[i] = bounce * away * away * (1 - smoothstep(0, 0.6, d[i] / m)) * smoothstep(0.1, 0.6, s);
-      sa[i] = band(s, steps, soft) * shadeK; la[i] = band(lt, steps, soft) * lightK * (1 - s);
-      if (specK > 0) { const nh = Math.max(0, nx[i] * hx + ny[i] * hy + nz[i] * hz); pa[i] = clamp(smoothstep(0.35, 0.8, Math.pow(nh, gloss * 0.15)) * specK, 0, 1) * (1 - 0.6 * s); }
+      const keep = inset > 0 ? smoothstep(inset - 0.5, inset + 1.5, d[i]) : 1; // keep the baked-in outline / rim untouched
+      sa[i] = band(s, steps, soft) * shadeK * keep; la[i] = band(lt, steps, soft) * lightK * (1 - s) * keep;
+      if (specK > 0) { const nh = Math.max(0, nx[i] * hx + ny[i] * hy + nz[i] * hz); pa[i] = clamp(smoothstep(0.35, 0.8, Math.pow(nh, gloss * 0.15)) * specK, 0, 1) * (1 - 0.6 * s) * keep; }
     }
     const blurIf = (arr) => { if (blur <= 0 && !steps) return arr; const b = E().boxBlur(arr, W, H, Math.max(1, Math.round(blur || 1)), steps ? 1 : 2); for (let i = 0; i < N; i++) if (A[i] < 0.01) b[i] = 0; return b; };
     const SA = blurIf(sa), LA = blurIf(la), PA = blurIf(pa), sel = doc.selection();
@@ -162,7 +163,7 @@ function build(hp) {
       for (let i = 0; i < N; i++) {
         const al = LA[i]; if (al <= 0.003) continue;
         const o = i * 4, q = rgb2hsl(src[o], src[o + 1], src[o + 2]);
-        const c = lcol ? [lcol.r, lcol.g, lcol.b] : hsl2rgb(pullHue(q[0], lhue, lshift), clamp(q[1] * 1.04, 0, 1), clamp(q[2] + (1 - q[2]) * lift, 0, 1));
+        const c = lcol ? [lcol.r, lcol.g, lcol.b] : hsl2rgb(pullHue(q[0], lhue, lshift), clamp(q[1] * 1.04, 0, 1), clamp(q[2] + (1 - q[2]) * lift * smoothstep(0.05, 0.4, q[2]), 0, 1));
         put(out, i, c[0], c[1], c[2], al);
       }
     }
