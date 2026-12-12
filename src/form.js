@@ -105,7 +105,7 @@ function build(hp) {
     const mode = a.str('mode', 'color'), tint = a.has('color') ? a.color('color') : null, toward = a.num('toward', 255, 0, 360), shift = a.num('shift', 0.1, 0, 1), dark = a.num('dark', 0.34, 0, 0.9), satB = a.num('sat', 0.1, -1, 1);
     const lcol = a.has('lcolor') ? a.color('lcolor') : null, lhue = a.num('lhue', 48, 0, 360), lshift = a.num('lshift', 0.16, 0, 1), lift = a.num('lift', 0.5, 0, 1);
     const specCol = a.color('speccolor', '#fff6e0'), only = new Set(a.str('parts', specK > 0 ? 'shade,light,spec' : 'shade,light').split(/[,\s]+/).filter(Boolean));
-    const inset = a.num('inset', 0, 0, 60), clip = a.bool('clip', true), name = a.str('name', 'Form'), srcS = a.str('src');
+    const sss = a.num('sss', 0, 0, 1), inset = a.num('inset', 0, 0, 60), clip = a.bool('clip', true), name = a.str('name', 'Form'), srcS = a.str('src');
     if (!['color', 'tint'].includes(mode)) fail('form: mode=color|tint');
     for (const p of only) if (!['shade', 'light', 'spec'].includes(p)) fail(`form: parts= takes shade,light,spec (got '${p}')`);
     a.finish();
@@ -157,6 +157,10 @@ function build(hp) {
         if (tint) c = [(br * tint.r) / 255, (bg * tint.g) / 255, (bb * tint.b) / 255];
         else if (mode === 'tint') c = [br * 0.62, bg * 0.6, bb * 0.7];
         else { const q = rgb2hsl(br, bg, bb); c = hsl2rgb(pullHue(q[0], toward, shift), clamp(q[1] * (1 + satB) + 0.03, 0, 1), clamp(q[2] * (1 - dark), 0.02, 1)); }
+        if (sss > 0) { // subsurface scattering: light bleeds through skin, so the terminator turns warm red instead of grey
+          const w = sss * clamp(4 * al * (1 - al), 0, 1);
+          if (w > 0.01) { const q = rgb2hsl(br, bg, bb), sc = hsl2rgb(pullHue(q[0], 6, 0.6), clamp(q[1] * 1.3 + 0.14, 0, 1), clamp(q[2] * (1 - dark * 0.55), 0.02, 1)); c = c.map((v, j) => lerp(v, sc[j], w)); }
+        }
         let k = 0;
         if (bo[i] > 0.01) { const q = rgb2hsl(br, bg, bb), bc = hsl2rgb(q[0], clamp(q[1] * 1.2 + 0.05, 0, 1), clamp(q[2] * 0.9 + 0.04, 0, 1)); k = clamp(bo[i], 0, 0.9); c = c.map((v, j) => lerp(v, bc[j], k)); }
         put(out, i, c[0], c[1], c[2], al * (1 - 0.35 * k));
