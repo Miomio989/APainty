@@ -6,14 +6,20 @@
       "title": "Alice - anime",
       "size": "800x1000",
       "bg": "#f4e6f4",
-      "brief": "A simple but accurate image of a character in anime style: Alice (as in Alice in Wonderland) as a cute anime character, NOT in Disney stylistics."
+      "brief": "A simple but accurate image of a character in anime style: Alice (as in Alice in Wonderland) as a cute anime character, NOT in Disney stylistics.",
+      "iteration": "0.8",
+      "madeWith": "0.8.0",
+      "script": "435f39e7be2e"
     },
     {
       "id": "elf",
       "title": "Elf - cartoon semi-realism",
       "size": "900x1200",
       "bg": "#16261f",
-      "brief": "Semirealistic, cartoonish (Clash of Clans / Zynga style) female elf with blonde hair in two braids and thick bangs, a silver circlet with a glossy transparent blue cabochon, a white dress with laces, gloves and white boots with golden elven-style trims."
+      "brief": "Semirealistic, cartoonish (Clash of Clans / Zynga style) female elf with blonde hair in two braids and thick bangs, a silver circlet with a glossy transparent blue cabochon, a white dress with laces, gloves and white boots with golden elven-style trims.",
+      "iteration": "0.8",
+      "madeWith": "0.8.0",
+      "script": "cfb2864009f9"
     },
     {
       "id": "gumi",
