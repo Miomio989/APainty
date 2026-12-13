@@ -70,9 +70,15 @@ test('eye style=real: iris, pupil, catchlight and sclera in the right places; mi
   assert.ok(darkest < 90, 'pupil is dark: ' + darkest);
   let white2 = 0; for (let x = 70; x < 110; x++) for (let y = 90; y < 118; y++) { const p = s.px(im, x, y); if (p[0] > 238 && p[1] > 238 && p[2] > 238 && Math.hypot(x - 90, y - 106) < 18) white2++; }
   assert.ok(white2 >= 3, 'catchlight present');
-  // the right eye is the exact mirror of the left one
+  // catchlights follow the light, not the eye: both eyes get the highlight on the same canvas side
+  const hl = (cx) => { let sx = 0, n = 0; for (let x = cx - 25; x < cx + 25; x++) for (let y = 92; y < 112; y++) { const p = s.px(im, x, y); if (p[0] > 238 && p[1] > 238 && p[2] > 238 && Math.hypot(x - cx, y - 106) < 18) { sx += x - cx; n++; } } return n ? sx / n : NaN; };
+  assert.ok(hl(90) > 0 && hl(210) > 0, 'light from the right lights both eyes on their right: ' + hl(90) + ' / ' + hl(210));
+  // without highlights the right eye is the exact mirror of the left one
+  const m = session('300x200', '#e9c4ad');
+  m.script('layer new name=Eyes\neye 90,100 w=100 style=real color=#3a7ab8 tilt=3 hi=0 seed=2\neye 210,100 w=100 style=real side=r color=#3a7ab8 tilt=3 hi=0 seed=2\n');
+  const mi = m.img();
   let mismatch = 0;
-  for (let x = 0; x < 90; x++) for (let y = 60; y < 150; y++) { const A = s.px(im, 90 - 1 - x, y), B = s.px(im, 210 + x, y); for (let c = 0; c < 3; c++) if (Math.abs(A[c] - B[c]) > 2) mismatch++; }
+  for (let x = 0; x < 90; x++) for (let y = 60; y < 150; y++) { const A = m.px(mi, 90 - 1 - x, y), B = m.px(mi, 210 + x, y); for (let c = 0; c < 3; c++) if (Math.abs(A[c] - B[c]) > 2) mismatch++; }
   assert.ok(mismatch < 40, `side=r mirrors side=l (${mismatch} channel differences)`);
   // eye without style keeps the anime renderer (different pixels from style=real)
   const t = session('300x200', '#e9c4ad'); t.script('layer new name=Eyes\neye 90,100 w=100 color=#3a7ab8\n');
@@ -111,4 +117,19 @@ test('contour command: clipped shade + light layers above the face, refuses clip
   assert.notStrictEqual(again.code, 0); assert.match(again.out + again.err, /clipped/);
   assert.strictEqual(s.ap('undo').code, 0);
   assert.strictEqual(diff(before, s.img()), 0, 'one undo step removes both layers');
+});
+
+test('face: neck + shoulder landmarks sit under the chin, are narrower than the face and flare into the shoulders', () => {
+  const L = layout({ cx: 300, top: 100, chin: 460, w: 0, style: 'kpop' });
+  assert.match(L.neck, /^M [\d. -]+ C/);
+  const nums = L.neck.match(/-?\d+(\.\d+)?/g).map(Number), ys = [], xs = [];
+  for (let i = 0; i + 1 < nums.length; i += 2) { xs.push(nums[i]); ys.push(nums[i + 1]); }
+  assert.ok(Math.min(...ys) < 460, 'starts under the jaw (hidden behind the face)');
+  assert.ok(L.shoulderY > 460 && L.shoulderY < 460 + 0.5 * L.height, 'shoulder line below the chin: ' + L.shoulderY);
+  assert.ok(L.neckBase.x === 300 && L.neckBase.y > 460);
+  const half = (Math.max(...xs) - Math.min(...xs)) / 2;
+  assert.ok(half > L.width * 0.9, 'the shoulders are wider than the head');
+  // tilt rotates the whole neck with the head
+  const T = layout({ cx: 300, top: 100, chin: 460, w: 0, style: 'kpop', tilt: 10 });
+  assert.notStrictEqual(T.neck, L.neck);
 });

@@ -54,6 +54,11 @@ function layout({ cx, top, chin, w, style, yaw = 0, tilt = 0 }) {
   L.noseTip = P(0, S.noseV - 0.022, 1.1); L.noseBase = P(0, S.noseV, 1); L.noseBridge = P(0, S.eyeV, 0.9);
   L.mouth = P(0, S.mouthV, 0.9); L.upperLip = P(0, S.mouthV - S.lipH * 0.55, 0.9); L.lowerLip = P(0, S.mouthV + S.lipH * 0.95, 0.9);
   L.chin = P(0, 1, 0.6); L.crown = P(0, 0, 0); L.hairline = P(0, S.hairV, 0.6);
+  // neck + shoulder slope (0.8.1): a column that starts under the jaw, narrows slightly, then flares into the trapezius and shoulders.
+  // Painted BEHIND the face layer, so the top of the path may reach up under the jaw / ears.
+  const nk = [[-0.5, 0.62], [-0.47, 1.08], [-0.6, 1.22], [-1.45, 1.33], [-1.95, 1.5], [1.95, 1.5], [1.45, 1.33], [0.6, 1.22], [0.47, 1.08], [0.5, 0.62]];
+  L.neck = smoothPath(nk.map(([u, v]) => P(u, v, 0.3)));
+  L.neckBase = P(0, 1.22, 0.3); L.shoulderY = top + 1.33 * h;
   L.outline = smoothPath(pts); L.width = W; L.height = h; L.outlinePts = pts; L.style = S;
   return L;
 }
@@ -73,6 +78,7 @@ function build() {
     lines.push(`nose: bridge ${f(L.noseBridge)} tip ${f(L.noseTip)} base ${f(L.noseBase)} nostrils ${f(L.nostrilL)} ${f(L.nostrilR)}`);
     lines.push(`mouth: centre ${f(L.mouth)} corners ${f(L.mouthCornerL)} ${f(L.mouthCornerR)} upper lip ${f(L.upperLip)} lower lip ${f(L.lowerLip)}`);
     lines.push(`jaw: ${f(L.jawL)} ${f(L.jawR)} chin ${f(L.chin)} | hairline ${f(L.hairline)} | ears y ${Math.round(L.earL.top)}..${Math.round(L.earL.bottom)} at x ${Math.round(L.earL.x)} / ${Math.round(L.earR.x)}`);
+    lines.push(`neck d="${L.neck}" (paint it behind the face; shoulder line y=${Math.round(L.shoulderY)}, neck base ${f(L.neckBase)})`);
     if (guide) {
       const lay = doc.addLayer({ name, opacity: 0.8 }), buf = doc.pixels(lay.id), W2 = doc.width, H2 = doc.height;
       const seg = (p, q, wd) => {
