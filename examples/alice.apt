@@ -31,7 +31,7 @@ polygon pts="700,640 724,678 700,716 676,678" fill=#ff8fae
 polygon pts="92,120 108,146 92,172 76,146" fill=#ff8fae
 shape d="M 690 120 L 705 150 L 690 180 L 675 150 Z" fill=#9fd4ee
 
-// ---------------------------------------------------------------- back hair (behind everything)
+// ---------------------------------------------------------------- back hair (behind everything; the front hair has no crown outline of its own, so the two read as ONE hair mass)
 layer new name=BackHair
 shape d="M 400 165 C 300 165 238 240 238 345 C 236 430 216 520 206 612 C 197 704 204 792 238 850 C 288 884 342 868 362 826 L 438 826 C 458 868 512 884 562 850 C 596 792 603 704 594 612 C 584 520 564 430 562 345 C 562 240 500 165 400 165 Z" gradient="#f7dc7e #efc556" gtype=linear gfrom=400,165 gto=400,860 stroke=#8d5f26 sw=3
 form round=90 elev=45 inset=2.5 shift=.05 sat=.05 dark=.25
@@ -120,7 +120,7 @@ shape d="M 518 440 C 516 520 506 590 500 662 C 494 730 508 790 538 822 C 512 770
 layer new name=HairTop
 symmetry x
 shape d="M 402 186 C 296 190 240 300 250 430 L 262 470 L 288 420 L 288 400 C 290 424 292 440 296 454 C 312 440 322 418 326 396 C 328 418 332 434 342 446 C 358 434 366 412 368 388 C 370 408 376 424 386 434 C 398 422 402 398 402 372 Z" gradient="#fbe590 #f3d06a" gtype=linear gfrom=400,186 gto=400,460
-shape d="M 402 186 C 296 190 240 300 250 430 M 288 400 C 290 424 292 440 296 454 C 312 440 322 418 326 396 C 328 418 332 434 342 446 C 358 434 366 412 368 388 C 370 408 376 424 386 434 C 398 422 402 398 402 372" stroke=#8d5f26 sw=3
+shape d="M 288 400 C 290 424 292 440 296 454 C 312 440 322 418 326 396 C 328 418 332 434 342 446 C 358 434 366 412 368 388 C 370 408 376 424 386 434 C 398 422 402 398 402 372" stroke=#8d5f26 sw=3
 symmetry off
 form round=150 inset=2.5 steps=2 soft=.1 spec=.35 gloss=45 elev=45 shift=.05 sat=.05 dark=.22
 layer new name="HairTop shade" clip=1
