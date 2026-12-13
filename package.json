@@ -1,7 +1,7 @@
 {
   "name": "apainty",
-  "version": "0.8.0",
-  "description": "Agent-first CLI for digital painting: z-buffered sweep solids (tube / coil / braid) and a face proportion tool, procedural hair/fur strands, cast shadows and depth of field on top of volumetric form shading (flat shape -> lit 3D-ish volume), ArtRage-style simulated traditional media (per-bristle oil, palette knife, impasto lighting, watercolour), Pixiv/anime toolkit (cel shading, coloured line art, procedural eyes), expression-driven digital brushes, Procreate-style retouch tools, layers, blend modes, masks, filters, PNG/JPG/PSD export. Zero dependencies.",
+  "version": "0.8.1",
+  "description": "Agent-first CLI for digital painting: z-buffered sweep solids (tube / coil / braid), a face proportion tool with procedural portrait helpers (brow, contour, photographic eye), procedural hair/fur strands, cast shadows and depth of field on top of volumetric form shading (flat shape -> lit 3D-ish volume), ArtRage-style simulated traditional media (per-bristle oil, palette knife, impasto lighting, watercolour), Pixiv/anime toolkit (cel shading, coloured line art, procedural eyes), expression-driven digital brushes, Procreate-style retouch tools, layers, blend modes, masks, filters, PNG/JPG/PSD export. Zero dependencies.",
   "license": "MIT",
   "bin": {
     "apainty": "bin/apainty.js"

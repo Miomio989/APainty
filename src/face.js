@@ -56,7 +56,7 @@ function layout({ cx, top, chin, w, style, yaw = 0, tilt = 0 }) {
   L.chin = P(0, 1, 0.6); L.crown = P(0, 0, 0); L.hairline = P(0, S.hairV, 0.6);
   // neck + shoulder slope (0.8.1): a column that starts under the jaw, narrows slightly, then flares into the trapezius and shoulders.
   // Painted BEHIND the face layer, so the top of the path may reach up under the jaw / ears.
-  const nk = [[-0.5, 0.62], [-0.47, 1.08], [-0.6, 1.22], [-1.45, 1.33], [-1.95, 1.5], [1.95, 1.5], [1.45, 1.33], [0.6, 1.22], [0.47, 1.08], [0.5, 0.62]];
+  const nk = [[-0.43, 0.62], [-0.4, 1.08], [-0.54, 1.22], [-1.45, 1.33], [-1.95, 1.5], [1.95, 1.5], [1.45, 1.33], [0.54, 1.22], [0.4, 1.08], [0.43, 0.62]];
   L.neck = smoothPath(nk.map(([u, v]) => P(u, v, 0.3)));
   L.neckBase = P(0, 1.22, 0.3); L.shoulderY = top + 1.33 * h;
   L.outline = smoothPath(pts); L.width = W; L.height = h; L.outlinePts = pts; L.style = S;
