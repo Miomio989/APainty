@@ -1,6 +1,6 @@
 ## Changelog
 
-- **0.8.1** - Portrait toolkit: procedural `brow`, face-modelling `contour`, photographic `eye style=real`, neck/shoulder landmarks in `face`; Teto example rebuilt with them (faces no longer need hundreds of hand-listed strokes).
+- **0.8.1** - Portrait toolkit: procedural `brow`, face-modelling `contour`, photographic `eye style=real`, neck/shoulder landmarks in `face`; Teto example rebuilt with them (faces no longer need hundreds of hand-listed strokes), elf face modelled with `contour`, Alice hair outline fixed.
 - **0.8.0** - The very early, pre-alpha version. It requires to be improved drastically, with re-implemented features for a better quality of results.
 
 ---

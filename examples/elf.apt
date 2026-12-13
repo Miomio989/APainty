@@ -150,6 +150,7 @@ form round=16 inset=2 shift=.04 sat=.06 dark=.22 sss=.18
 layer new name=Face
 shape d="M 358 330 C 358 250 400 212 450 212 C 500 212 542 250 542 330 C 542 392 504 438 462 446 Q 450 449 438 446 C 396 438 358 392 358 330 Z" gradient="#fde0c8 #f5bf9c" gtype=linear gfrom=450,212 gto=450,448 stroke=#7a3f2f sw=4.5
 form round=150 inset=2 elev=55 light=.4 bounce=.35 shift=.04 sat=.06 dark=.22 sss=.18
+contour top=212 chin=446 cx=450 style=chibi dir=135 layer=Face strength=.8 name="Face model"
 layer new name="Face shade" clip=1
 shape d="M 530 300 C 548 380 506 440 462 446 Q 450 449 438 446 C 486 430 520 390 522 330 Z" fill=#e9a584
 layer new name=Blush blend=multiply opacity=0.7
