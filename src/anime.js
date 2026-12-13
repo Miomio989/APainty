@@ -142,9 +142,17 @@ function build(hp) {
     if (pos.length < 2 || pos.some((v) => !Number.isFinite(v))) fail('eye x,y w=<eye width px> [color=#3d8fd6 side=l|r tilt=8 open=1 look=0,0 lash=#2a1a2c lw=1 hi=1 pupil=1]');
     const [cx, cy] = pos, w = a.num('w', Math.max(20, W * 0.06), 6, 2000), s = w / 2;
     const base = hexToRgb(a.color('color', '#3d8fd6')), lash = hexToRgb(a.color('lash', '#2a1a2c'));
-    const side = a.str('side', 'l').toLowerCase(), tilt = a.num('tilt', 8, -45, 45), open = a.num('open', 1, 0.25, 1.5), lw = a.num('lw', 1, 0.2, 3);
+    const style = a.str('style', 'anime').toLowerCase();
+    if (style !== 'anime' && style !== 'real') fail('eye: style=anime|real');
+    const side = a.str('side', 'l').toLowerCase(), tilt = a.num('tilt', style === 'real' ? 4 : 8, -45, 45), open = a.num('open', 1, 0.25, 1.5), lw = a.num('lw', 1, 0.2, 3);
     const look = a.list('look', 2) || [0, 0], hi = a.bool('hi', true), pupilK = a.num('pupil', 1, 0.3, 2), iris = a.num('iris', 1, 0.5, 1.3);
+    const skin = hexToRgb(a.color('skin', '#e8b79e')), lightDeg = a.num('light', 35, -360, 360), lashLen = a.num('lashlen', 1, 0.3, 2.5), seed = a.num('seed', 5, 0, 1e6);
     const t = target(S); a.finish();
+    if (style === 'real') { // photographic eye (portrait.js): fibres, limbal ring, caruncle, lid crease, individual lashes
+      const r = require('./portrait').realEye({ cx, cy, s, mirror: side.startsWith('r'), tilt, open, look, base, lash, lw, hi, pupilK, irisK: iris, skin, lightDeg, lashLen, seed: seed | 0, W, H, data: t.ctx.data });
+      commitRegion(S, t, r.rect, r.out); t.finish(r.rect);
+      return `eye (real) at ${Math.round(cx)},${Math.round(cy)} w=${Math.round(w)} side=${side.startsWith('r') ? 'r' : 'l'} tilt=${tilt} on L${t.l.id}`;
+    }
     const mirror = side.startsWith('r'), th = (tilt * Math.PI) / 180, ct = Math.cos(th), st = Math.sin(th), pxl = 1 / s;
     const hU = 0.78 * open, hL = 0.2 * Math.min(1, open + 0.2);
     const upper = (u) => { const tt = (u - 0.2) / (u < 0.2 ? 1.2 : 0.8); return -hU * Math.pow(Math.max(0, 1 - tt * tt), 0.85); };

@@ -1033,5 +1033,6 @@ Object.assign(COMMANDS, require('./strands').build({ parseLayerList })); // stra
 Object.assign(COMMANDS, require('./depth').build({ parseLayerList })); // castshadow, dof: layers placed in one space (0.7)
 Object.assign(COMMANDS, require('./sweep').build()); // tube, coil, braid: z-buffered sweep solids (0.8)
 Object.assign(COMMANDS, require('./face').build()); // face: head proportion landmarks + construction overlay (0.8)
+Object.assign(COMMANDS, require('./portrait').build({ target, commitRegion })); // brow, contour (+ `eye style=real`): realistic portrait helpers (0.8.1)
 const ALIASES = { gen: 'generate', colordrop: 'fill', quick: 'quickshape', guides: 'guide', signals: 'signal', ctl: 'signal', deselect: ['select', 'none'], eraser: null, polyline: 'poly', circle: 'ellipse', pen: 'stroke', paint: 'stroke', bucket: 'fill', layers: ['layer', 'list'], size: null };
 module.exports = { COMMANDS, ALIASES, infoText, selBounds };
