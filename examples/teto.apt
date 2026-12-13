@@ -28,10 +28,10 @@ dot 880,250 ; dot 440,120
 
 // ---------------------------------------------------------------- wig (behind head), neck, jacket
 layer new name=HairBack
-shape d="M 565 236 C 420 236 392 380 402 500 C 410 604 430 704 470 770 L 690 770 C 732 704 746 604 740 480 C 746 330 706 236 565 236 Z" gradient="#df4a64 #a82645" gtype=linear gfrom=565,236 gto=565,770
+shape d="M 565 236 C 420 236 392 380 402 500 C 408 610 428 730 452 826 L 704 826 C 738 730 750 610 740 480 C 746 330 706 236 565 236 Z" gradient="#df4a64 #a82645" gtype=linear gfrom=565,236 gto=565,770
 form round=130 dir=35 elev=40 dark=.34 shift=.06 sat=.1 spec=.45 gloss=50
 layer new name=Neck
-shape d="M 518 640 L 614 640 L 628 810 C 592 838 540 838 504 810 Z" fill=#efc2a8
+shape d="M 518 640 L 614 640 L 628 810 C 592 838 540 838 504 810 Z" fill=#e9b89d
 form round=60 dir=35 elev=42 dark=.2 shift=.04 sat=-.15 sss=.35 light=.4
 layer new name=Jacket
 shape d="M 430 840 C 480 784 538 776 566 806 C 604 772 700 752 774 784 C 852 816 900 886 900 1000 L 900 1200 L 430 1200 Z" fill=#2d2e37

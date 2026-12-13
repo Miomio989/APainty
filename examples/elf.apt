@@ -172,9 +172,9 @@ shape d="M 440 427 Q 450 421 460 427 Q 456 433 450 433 Q 444 433 440 427 Z" fill
 symmetry off
 layer new name=TuftL
 tube pts="349,736 346,770 350,796" r="14,9,2" colors="#f4d77a #d8a236" aniso=1 spec=.45 gloss=45 grain=.3 lines=7 dir=135 elev=45 dark=.26 shift=.05 sat=.05 outline=#6e4a10 ow=1.8 name=TuftL
-braid pts="357,426 345,520 354,640 349,738" r="12,9.5" amp="15.5,11.5" pitch=88 tip=0 colors="#f8de86 #e0aa3c" aniso=1 spec=.5 gloss=45 grain=.3 lines=9 dir=135 elev=45 dark=.26 shift=.05 sat=.05 outline=#6e4a10 ow=1.8 name=BraidL
+braid pts="357,426 345,520 354,640 349,738" r="12,9.5" amp="15.5,11.5" pitch=70 tip=0 colors="#f8de86 #e0aa3c" aniso=1 spec=.5 gloss=45 grain=.3 lines=9 dir=135 elev=45 dark=.26 shift=.05 sat=.05 outline=#6e4a10 ow=1.8 name=BraidL
 tube pts="551,736 554,770 550,796" r="14,9,2" colors="#f4d77a #d8a236" aniso=1 spec=.45 gloss=45 grain=.3 lines=7 dir=135 elev=45 dark=.26 shift=.05 sat=.05 outline=#6e4a10 ow=1.8 name=TuftR
-braid pts="543,426 555,520 546,640 551,738" r="12,9.5" amp="15.5,11.5" pitch=88 tip=0 colors="#f8de86 #e0aa3c" aniso=1 spec=.5 gloss=45 grain=.3 lines=9 dir=135 elev=45 dark=.26 shift=.05 sat=.05 outline=#6e4a10 ow=1.8 name=BraidR
+braid pts="543,426 555,520 546,640 551,738" r="12,9.5" amp="15.5,11.5" pitch=70 tip=0 colors="#f8de86 #e0aa3c" aniso=1 spec=.5 gloss=45 grain=.3 lines=9 dir=135 elev=45 dark=.26 shift=.05 sat=.05 outline=#6e4a10 ow=1.8 name=BraidR
 // golden hair ties
 layer new name=Ties
 ellipse 349,738 17 6.5 fill=#f3c63d stroke=#8a5a10 sw=2.2

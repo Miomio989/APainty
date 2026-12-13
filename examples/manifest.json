@@ -6,7 +6,7 @@
       "title": "Alice - anime",
       "size": "800x1000",
       "bg": "#f4e6f4",
-      "brief": "A simple but accurate image of a character in anime style: Alice (as in Alice in Wonderland) as a cute anime character, NOT in Disney stylistics.",
+      "brief": "A simple but accurate artwork of a character in anime style: Alice (as in Alice in Wonderland) as a cute anime character, NOT in Disney stylistics.",
       "iteration": "0.8",
       "madeWith": "0.8.0",
       "script": "435f39e7be2e"
@@ -19,24 +19,27 @@
       "brief": "Semirealistic, cartoonish (Clash of Clans / Zynga style) female elf with blonde hair in two braids and thick bangs, a silver circlet with a glossy transparent blue cabochon, a white dress with laces, gloves and white boots with golden elven-style trims.",
       "iteration": "0.8",
       "madeWith": "0.8.0",
-      "script": "cfb2864009f9"
+      "script": "378e77e2daec"
     },
     {
       "id": "gumi",
       "title": "Gumi - anime, tea time",
       "size": "900x1100",
       "bg": "#f6ead8",
-      "brief": "Anime artwork with deep, smooth, well-rendered shading: Gumi (Megpoid) sitting in a seat with a cup of tea, smiling, wearing her glasses (the glasses version of Gumi, not goggles)."
+      "brief": "Anime artwork with deep, smooth, well-rendered shading: Gumi (Megpoid) sitting in a seat with a cup of tea, smiling, wearing her glasses (the glasses version of Gumi, not goggles).",
+      "iteration": "0.8",
+      "madeWith": "0.8.0",
+      "script": "123d3b92a507"
     },
     {
       "id": "teto",
       "title": "Teto cosplay - realistic",
       "size": "900x1200",
       "bg": "#2a2623",
-      "brief": "Realistic digital painting of a woman cosplaying Kasane Teto, shyly peeking through a doorway and touching the doorframe. Highly realistic, live-action-like style with just a little stylisation for a pleasant look.",
+      "brief": "Realistic digital painting of a woman cosplaying Kasane Teto, shyly peeking through a doorway and touching the doorframe. Highly realistic, live-action-like style with just a little stylisation for a pleasant look; the face has the proportions of a K-pop idol from a girl band (narrow V-line jaw, big round eyes, small nose, plump small lips).",
       "iteration": "0.8",
       "madeWith": "0.8.0",
-      "script": "64d04c43fc67"
+      "script": "baaca6929c70"
     }
   ]
 }

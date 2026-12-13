@@ -1,0 +1,227 @@
+// APainty 0.8 example 3/4 - "Gumi": anime artwork (Megpoid Gumi, glasses version) sitting in an armchair, smiling, with a cup of tea
+// (900x1100, bg #f6ead8). Made for iteration 0.8.
+// 0.8: sleeves are bent `tube` solids (shoulder - elbow - wrist) and the hands are a palm + four fingers + thumb tubes curled round the cup,
+// instead of one blobby cut-out; ambient occlusion in the folds comes from the sweep renderer. Window light comes from the left (dir=150) the whole way through.
+// Pipeline: warm room + soft window glow -> armchair -> back hair -> body (neck, blouse, ribbon, cardigan, sleeves) -> cup of tea + hands
+// -> face + procedural eyes -> glasses -> side locks + bangs -> `strands` fibres, `castshadow`s (bangs, chin, frames, cup) -> glow / grade.
+// Every material is `form`-shaded to smooth volumes (no cel bands: "deep and smooth" shading), skin uses `sss=`.
+
+// ---------------------------------------------------------------- room: wall, window light, bokeh
+layer select Background
+gradient type=linear from=0,0 to=0,1100 stops="#fbf1e2 #f1dcc0:0.55 #d6b48f"
+layer new name=Window
+rect 36,70 240 470 fill=#fffaf0
+brush round color=#e9d6b8 size=8
+line "36,226 276,226" ; line "36,384 276,384" ; line "156,70 156,540"
+filter blur radius=16
+layer new name=Glow blend=screen
+brush soft color=#fff0c8 opacity=0.85 size=640
+dot 90,330
+brush size=380 opacity=0.5
+dot 100,800
+layer new name=Bokeh blend=screen opacity=0.7
+brush soft color=#fff4d6 opacity=0.65
+brush size=64
+dot 760,170 ; dot 690,250 ; dot 830,300
+brush size=40
+dot 610,120 ; dot 800,90
+brush size=84
+dot 540,60
+
+// ---------------------------------------------------------------- armchair (tufted velvet)
+layer new name=ChairBack
+shape d="M 118 1100 L 118 540 C 118 388 250 332 450 332 C 650 332 782 388 782 540 L 782 1100 Z" gradient="#bb7259 #7c4234" gtype=linear gfrom=450,332 gto=450,1100
+form round=230 dir=150 elev=42 bump=.05 bscale=70 dark=.32 shift=.06 sat=.05 light=.55
+layer new name="Chair pleats" clip=1 opacity=0.5
+brush soft color=#4a231b size=30 opacity=0.5
+stroke pts="190,420 188,560 190,720"
+stroke pts="710,420 712,560 710,720"
+stroke pts="150,470 148,600 150,760"
+stroke pts="750,470 752,600 750,760"
+layer new name=Buttons
+symmetry x
+ellipse 190,560 9 9 fill=#6a3328 stroke=#4a231b sw=1.5
+ellipse 190,700 9 9 fill=#6a3328 stroke=#4a231b sw=1.5
+symmetry off
+form round=9 dir=150 spec=.5 gloss=40
+layer new name=ChairArms
+symmetry x
+shape d="M 30 1100 L 30 880 C 30 806 90 768 164 768 L 236 768 C 282 790 296 846 296 900 L 296 1100 Z" gradient="#c97f61 #854a38" gtype=linear gfrom=160,768 gto=160,1100
+symmetry off
+form round=80 dir=150 elev=42 bump=.05 bscale=70 dark=.3 shift=.06 sat=.05
+
+// ---------------------------------------------------------------- back hair (lime-green bob, ends curl in under the chin)
+layer new name=BackHair
+shape d="M 450 214 C 330 214 254 300 258 420 C 260 500 266 590 298 646 C 340 676 396 658 420 616 L 480 616 C 504 658 560 676 602 646 C 634 590 640 500 642 420 C 646 300 570 214 450 214 Z" gradient="#93dc5a #4aa638" gtype=linear gfrom=450,214 gto=450,670
+form round=150 dir=150 elev=45 shift=.05 sat=.08 dark=.3 spec=.18 gloss=40
+
+// ---------------------------------------------------------------- body
+layer new name=Neck
+shape d="M 414 540 L 486 540 L 492 650 C 472 676 428 676 408 650 Z" fill=#fbd8c3
+form round=46 dir=150 elev=45 dark=.2 shift=.04 sat=-.1 sss=.25
+layer new name=Blouse
+shape d="M 326 1100 L 334 744 C 344 684 392 650 450 650 C 508 650 556 684 566 744 L 574 1100 Z" fill=#fff8ee
+form round=140 dir=150 elev=45 color=#b9a58c light=.4
+layer new name=Collar
+symmetry x
+shape d="M 404 640 C 382 650 358 670 350 704 C 374 708 402 698 428 676 Z" fill=#fffdf8 stroke=#cdb9a0 sw=1.5
+symmetry off
+form round=12 inset=1.5 dir=150 color=#c9b69c
+layer new name=Cardigan
+symmetry x
+shape d="M 278 1100 L 266 802 C 260 722 296 664 358 644 L 400 640 L 414 702 C 406 770 402 910 404 1100 Z" gradient="#f9ab3e #de7a18" gtype=linear gfrom=330,640 gto=330,1100
+symmetry off
+form round=110 dir=150 elev=45 dark=.32 shift=.06 sat=.1 light=.5
+layer new name=Ribbon
+symmetry x
+shape d="M 450 696 C 420 668 390 676 394 700 C 398 724 430 720 450 702 Z" fill=#ffc83d stroke=#c78a12 sw=2
+symmetry off
+shape d="M 444 706 L 424 770 L 446 760 L 452 708 Z" fill=#ffc83d stroke=#c78a12 sw=2
+shape d="M 456 706 L 476 770 L 454 760 L 448 708 Z" fill=#f5b52a stroke=#c78a12 sw=2
+ellipse 450,698 13 11 fill=#ffd45a stroke=#c78a12 sw=2
+form round=14 inset=2 dir=150 elev=45 spec=.5 gloss=40
+layer new name=Sleeves
+tube pts="318,686 276,800 268,908 330,886 380,812" r="52,48,45,41,34" colors="#f9ab3e #de7a18" dir=150 elev=45 dark=.32 shift=.06 sat=.1 light=.5 spec=.2 gloss=28 ao=.7 bounce=.4 outline=#a8560c ow=1.3 name=Sleeves
+tube pts="582,686 624,800 632,908 570,886 520,812" r="52,48,45,41,34" colors="#f9ab3e #de7a18" dir=150 elev=45 dark=.32 shift=.06 sat=.1 light=.5 spec=.2 gloss=28 ao=.7 bounce=.4 outline=#a8560c ow=1.3 name=SleevesR
+layer new name=Cuffs
+symmetry x
+shape d="M 356 774 L 372 750 L 404 808 L 386 830 Z" fill=#fff4e2 stroke=#d9c3a4 sw=1.5
+symmetry off
+form round=10 inset=1.5 dir=150 color=#c9b69c
+
+// ---------------------------------------------------------------- cup of tea
+layer new name=Cup
+shape d="M 360 726 L 540 726 C 540 800 506 852 450 852 C 394 852 360 800 360 726 Z" gradient="#ffffff #e3e8f2" gtype=linear gfrom=360,726 gto=540,852 stroke=#a9b3c8 sw=2
+form round=90 dir=150 elev=45 spec=.7 gloss=70 color=#a9b4d2 light=.3 inset=2
+layer new name="Cup band" clip=1
+brush round color=#d6a24a size=4
+stroke pts="364,752 450,776 536,752"
+brush round color=#4f7fc4 size=3.4
+stroke pts="366,766 450,790 534,766"
+brush round color=#4f7fc4 size=9 opacity=0.9
+dot 392,800 ; dot 450,818 ; dot 508,800
+brush round color=#ffffff size=4
+dot 392,800 ; dot 450,818 ; dot 508,800
+layer new name=Rim
+ellipse 450,726 90 18 fill=#fbfcff stroke=#d6a24a sw=3
+layer new name=Tea
+ellipse 450,727 81 13.5 gradient="#7f4115 #c5762c" gtype=linear gfrom=450,714 gto=450,741
+form round=11 dir=150 elev=50 spec=.7 gloss=60 light=.5 inset=0
+layer new name="Tea shine" blend=screen
+brush soft color=#ffe6b0 opacity=0.8 size=14
+stroke pts="412,724 440,719 468,719"
+layer new name=Steam opacity=0.5
+brush soft color=#ffffff opacity=0.5 size=26
+stroke pts="428,700 414,664 440,628 424,584 440,548"
+brush size=20 opacity=0.4
+stroke pts="470,700 484,660 460,626 478,590"
+brush size=16 opacity=0.35
+stroke pts="448,704 452,668 440,640"
+
+// ---------------------------------------------------------------- hands wrapped round the cup
+layer new name=Hands
+tube pts="366,750 368,800 372,834" r="31,28" colors="#fde6d5 #f6c8b2" dir=150 elev=45 dark=.2 shift=.04 sat=-.1 sss=.35 bounce=.35 spec=.14 gloss=30 ao=.5 outline=#bf8470 ow=1.2 name=Hands
+tube pts="372,756 392,753 413,757" r="10.6,9" colors="#fde6d5 #f6c8b2" dir=150 elev=45 dark=.2 shift=.04 sat=-.1 sss=.35 bounce=.35 spec=.14 gloss=30 ao=.5 outline=#bf8470 ow=1.2 name=HandsF757
+tube pts="372,780 392,777 413,781" r="10.6,9" colors="#fde6d5 #f6c8b2" dir=150 elev=45 dark=.2 shift=.04 sat=-.1 sss=.35 bounce=.35 spec=.14 gloss=30 ao=.5 outline=#bf8470 ow=1.2 name=HandsF781
+tube pts="372,804 392,801 413,805" r="10.6,9" colors="#fde6d5 #f6c8b2" dir=150 elev=45 dark=.2 shift=.04 sat=-.1 sss=.35 bounce=.35 spec=.14 gloss=30 ao=.5 outline=#bf8470 ow=1.2 name=HandsF805
+tube pts="372,827 392,824 413,828" r="10.6,9" colors="#fde6d5 #f6c8b2" dir=150 elev=45 dark=.2 shift=.04 sat=-.1 sss=.35 bounce=.35 spec=.14 gloss=30 ao=.5 outline=#bf8470 ow=1.2 name=HandsF828
+tube pts="364,744 390,728 416,724" r="12,9.5" colors="#fde6d5 #f6c8b2" dir=150 elev=45 dark=.2 shift=.04 sat=-.1 sss=.35 bounce=.35 spec=.14 gloss=30 ao=.5 outline=#bf8470 ow=1.2 name=HandsT
+tube pts="534,750 532,800 528,834" r="31,28" colors="#fde6d5 #f6c8b2" dir=150 elev=45 dark=.2 shift=.04 sat=-.1 sss=.35 bounce=.35 spec=.14 gloss=30 ao=.5 outline=#bf8470 ow=1.2 name=HandsR
+tube pts="528,756 508,753 487,757" r="10.6,9" colors="#fde6d5 #f6c8b2" dir=150 elev=45 dark=.2 shift=.04 sat=-.1 sss=.35 bounce=.35 spec=.14 gloss=30 ao=.5 outline=#bf8470 ow=1.2 name=HandsRF757
+tube pts="528,780 508,777 487,781" r="10.6,9" colors="#fde6d5 #f6c8b2" dir=150 elev=45 dark=.2 shift=.04 sat=-.1 sss=.35 bounce=.35 spec=.14 gloss=30 ao=.5 outline=#bf8470 ow=1.2 name=HandsRF781
+tube pts="528,804 508,801 487,805" r="10.6,9" colors="#fde6d5 #f6c8b2" dir=150 elev=45 dark=.2 shift=.04 sat=-.1 sss=.35 bounce=.35 spec=.14 gloss=30 ao=.5 outline=#bf8470 ow=1.2 name=HandsRF805
+tube pts="528,827 508,824 487,828" r="10.6,9" colors="#fde6d5 #f6c8b2" dir=150 elev=45 dark=.2 shift=.04 sat=-.1 sss=.35 bounce=.35 spec=.14 gloss=30 ao=.5 outline=#bf8470 ow=1.2 name=HandsRF828
+tube pts="536,744 510,728 484,724" r="12,9.5" colors="#fde6d5 #f6c8b2" dir=150 elev=45 dark=.2 shift=.04 sat=-.1 sss=.35 bounce=.35 spec=.14 gloss=30 ao=.5 outline=#bf8470 ow=1.2 name=HandsRT
+layer new name=Nails
+symmetry x
+ellipse 411,754 5 6.5 fill=#ffe9df stroke=#d9a595 sw=1
+ellipse 412,779 5 6.5 fill=#ffe9df stroke=#d9a595 sw=1
+ellipse 411,803 5 6.5 fill=#ffe9df stroke=#d9a595 sw=1
+ellipse 405,827 5 6 fill=#ffe9df stroke=#d9a595 sw=1
+symmetry off
+layer new name="Finger lines"
+brush maru color=#b97a68 size=2 opacity=0.8
+symmetry x
+stroke pts="390,767 408,767"
+stroke pts="390,791 408,791"
+stroke pts="388,815 404,815"
+symmetry off
+
+// ---------------------------------------------------------------- face
+layer new name=Face
+shape d="M 325 400 C 325 310 380 262 450 262 C 520 262 575 310 575 400 C 575 470 540 535 495 562 Q 450 582 405 562 C 360 535 325 470 325 400 Z" gradient="#ffeadb #fbd2bb" gtype=linear gfrom=450,262 gto=450,582
+form round=170 dir=150 elev=52 light=.35 bounce=.35 dark=.2 shift=.04 sat=-.1 sss=.3
+layer new name="Face shade" clip=1
+shape d="M 560 380 C 572 460 540 530 494 560 Q 478 570 462 574 C 500 540 526 480 532 420 Z" fill=#f7bfa7
+layer new name=Blush blend=multiply opacity=0.65
+brush blush color=#ff8fa6 size=74
+stroke pts="352,494 392,498"
+stroke pts="508,498 548,494"
+layer new name=Mouth
+shape d="M 424 502 C 438 510 462 510 476 502 C 474 526 464 538 450 538 C 436 538 426 526 424 502 Z" fill=#b3374a stroke=#6e2230 sw=2
+shape d="M 436 526 C 442 520 458 520 464 526 C 460 534 440 534 436 526 Z" fill=#ee8696
+shape d="M 429 503 C 440 509 460 509 471 503 C 468 510 460 513 450 513 C 440 513 432 510 429 503 Z" fill=#fffaf4
+layer new name=Nose
+brush maru color=#c98a76 size=2.4
+stroke pts="447,478 443,486 452,489" p=bell
+layer new name=Eyes
+eye 384,436 w=100 side=l color=#f2a22a tilt=4 lash=#3a2a1c look=.1,.1
+eye 516,436 w=100 side=r color=#f2a22a tilt=4 lash=#3a2a1c look=.1,.1
+
+// ---------------------------------------------------------------- glasses (warm tortoise frames, faint tinted lenses)
+layer new name=Lenses
+symmetry x
+ellipse 384,438 58 50 fill=#d8efff22
+symmetry off
+layer new name=Glasses
+symmetry x
+ellipse 384,438 58 50 stroke=#b0541c sw=7
+shape d="M 326 430 L 300 422" stroke=#b0541c sw=6
+symmetry off
+shape d="M 442 430 Q 450 420 458 430" stroke=#b0541c sw=5
+form round=9 inset=0 dir=150 elev=48 spec=.8 gloss=60 light=.5
+layer new name="Lens glare" blend=screen
+symmetry x
+polygon pts="346,408 372,398 350,448 338,444" fill=#ffffffaa
+polygon pts="380,478 396,474 384,486" fill=#ffffff77
+symmetry off
+layer new name=Brows
+brush maru color=#4a8b2c size=5
+symmetry x
+stroke pts="332,380 360,360 414,362" p=swell
+symmetry off
+
+// ---------------------------------------------------------------- front hair: side locks + bangs
+layer new name=SideLocks
+symmetry x
+shape d="M 334 326 C 306 400 304 500 316 580 C 324 622 352 652 396 654 C 376 616 366 570 366 520 C 366 470 372 420 384 372 C 366 372 348 356 334 326 Z" gradient="#93dc5a #4aa638" gtype=linear gfrom=330,330 gto=370,650
+symmetry off
+form round=36 dir=150 elev=45 shift=.05 sat=.08 dark=.3 spec=.15 gloss=45
+layer new name=Bangs
+symmetry x
+shape d="M 452 224 C 350 228 310 300 314 412 C 322 380 336 352 354 342 C 362 354 376 360 392 360 C 400 346 414 336 432 332 C 438 344 446 350 454 352 Z" gradient="#a2e868 #55b33a" gtype=linear gfrom=452,224 gto=452,360
+symmetry off
+form round=110 dir=150 elev=45 shift=.05 sat=.08 dark=.3 spec=.2 gloss=45
+
+// ---------------------------------------------------------------- 0.7: hair fibres, cast shadows
+strands layer=BackHair guides="450,235 380,330 330,480 330,640|450,235 520,330 570,480 570,640|450,235 450,340 452,500 450,640|450,240 340,300 300,430 292,590|450,240 560,300 600,430 608,590" count=240 spread=26 wmax=2 alpha=.5 var=.14 seed=31 lhue=85 dhue=175 sheen="450,300,170,22"
+strands layer=SideLocks guides="344,350 326,450 326,560 350,640|556,350 574,450 574,560 550,640" count=130 spread=13 wmax=1.8 alpha=.5 var=.13 seed=32 lhue=85 dhue=175 sheen="340,450,14,60|560,450,14,60"
+strands layer=Bangs guides="452,232 380,250 336,320 318,400|448,232 520,250 564,320 582,400|452,240 410,270 380,310 372,350|448,240 490,270 520,310 528,350|452,236 440,280 438,320 440,346|448,236 460,280 462,320 460,346|452,228 360,236 322,310 316,380|448,228 540,236 578,310 584,380" count=300 spread=10 wmax=1.7 alpha=.5 var=.13 converge=.6 seed=33 lhue=85 dhue=175 sheen="450,280,140,16"
+castshadow from=Bangs onto=Face dir=120 dist=22 blur=9 contact=3 opacity=.5
+castshadow from=Face onto=Neck dir=110 dist=42 blur=15 opacity=.9 dark=.35
+castshadow from=Glasses onto=Face dir=120 dist=9 blur=3 opacity=.35
+castshadow from=Cup onto=Blouse,Cardigan,Sleeves,SleevesR dir=150 dist=20 blur=12 opacity=.55
+castshadow from=Hands,HandsR onto=Cup dir=150 dist=7 blur=3 opacity=.4
+
+// ---------------------------------------------------------------- light: window glow, warm grade, vignette
+layer new name=Light blend=screen opacity=0.5
+brush soft color=#ffd9a0 opacity=0.6 size=520
+dot 80,560
+layer new name=Rim blend=screen opacity=0.45
+brush hardair color=#d8f0ff size=8 opacity=0.8
+stroke pts="626,430 624,520 616,596"
+stroke pts="590,306 614,350 626,430"
+layer new name=Grade blend=overlay opacity=0.35
+gradient type=linear from=0,0 to=900,1100 stops="#ffd9a8 #ffffff:0.5 #8fa6d8"
+layer new name=Vignette
+filter vignette amount=0.4 radius=0.7 softness=0.7 color=#3a1f10

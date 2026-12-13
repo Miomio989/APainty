@@ -67,7 +67,8 @@ function genBraid(g, o) {
   while (s <= L) {
     const t = s / L, k = tipScale(t, o.tip), r = Math.max(0.2, rp(t) * k), A = Ap(t) * Math.pow(k, 0.9), p = g.at(s), w = (Math.PI * 2) / (pitch0 * lerp(1, r / r0, o.tighten));
     for (let i = 0; i < 3; i++) {
-      const ph = psi + (i * Math.PI * 2) / 3, c = Math.cos(ph), lat = A * Math.sin(ph);
+      // plait, not rope: the strand moving INWARD always passes in front, outward behind -> depth ~ -sin(2 psi) (frequency doubled; a helix, depth ~ cos(psi), would be a twisted rope)
+      const ph = psi + (i * Math.PI * 2) / 3, c = -Math.sin(2 * ph), lat = A * Math.sin(ph);
       S[i].push({ x: p.x + p.nx * lat, y: p.y + p.ny * lat, z: A * c * o.depth, r: r * (1 + 0.14 * c), u: t, v: (i - 1) * o.vary });
     }
     const ds = clamp(0.1 * r, 0.04, 0.4); psi += ds * w; s += ds;
